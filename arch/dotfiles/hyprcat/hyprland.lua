@@ -180,7 +180,7 @@ hl.config({
             transform = 0,
             region_position = "0 0",
             absolute_region_position = false,
-            region_size = "0 0",
+            -- region_size = "0 0",
             relative_input = false,
             left_handed = false,
             active_area_size = "0 0",
@@ -310,7 +310,6 @@ hl.config({
         key_press_enables_dpms = false,
         name_vk_after_proc = true,
         always_follow_on_dnd = true,
-        layers_hog_keyboard_focus = true,
         animate_manual_resizes = false,
         animate_mouse_windowdragging = false,
         disable_autoreload = false,
@@ -332,6 +331,10 @@ hl.config({
         anr_missed_pings = 1,
         size_limits_tiled = false,
         disable_watchdog_warning = false,
+    },
+
+    layers = {
+        layers_hog_keyboard_focus = true,
     },
 
     xwayland = {
@@ -370,7 +373,6 @@ hl.config({
         smart_split = false,
         smart_resizing = true,
         permanent_direction_override = false,
-        special_scale_factor = 0.8,
         split_width_multiplier = 1.0,
         use_active_for_splits = true,
         default_split_ratio = 1.0,
@@ -380,7 +382,6 @@ hl.config({
 
     master = {
         allow_small_split = false,
-        special_scale_factor = 0.8,
         mfact = 0.55,
         new_status = "slave",
         new_on_top = false,
@@ -487,6 +488,10 @@ hl.layer_rule({ match = { namespace = "wallpaper" }, blur = true })
 hl.layer_rule({ match = { namespace = "waybar" }, blur = true })
 hl.layer_rule({ match = { namespace = "rofi" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "notifications" }, animation = "slide" })
+
+-- Workspace Rules (mimic deprecated special_scale_factor = 0.8)
+hl.workspace_rule({ workspace = "special:special", gaps_out = 60, gaps_in = 10 })
+hl.workspace_rule({ workspace = "special:magic", gaps_out = 60, gaps_in = 10 })
 
 ----------------------
 ---- KEYBINDINGS -----
@@ -595,7 +600,7 @@ hl.bind("CTRL + ALT + SHIFT + right", dsp("movetoworkspace e+1"))
 hl.bind("SUPER + G", dsp("togglegroup"))
 hl.bind("SUPER + H", dsp("changegroupactive b"))
 hl.bind("SUPER + L", dsp("changegroupactive f"))
-hl.bind("SUPER + SHIFT + L", dsp("lockactivegroup toggle"))
+hl.bind("SUPER + SHIFT + L", hl.dsp.group.lock())
 hl.bind("SUPER + ALT + M", dsp("moveoutofgroup"))
 hl.bind("SUPER + comma", dsp("movegroupwindow"))
 hl.bind("SUPER + period", dsp("movegroupwindow b"))

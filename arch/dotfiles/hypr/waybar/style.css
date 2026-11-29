@@ -191,6 +191,10 @@ window#waybar.hidden {
 }
 
 /** ********** CPU ********** **/
+#custom-gpu-icon {
+	color: @cyan;
+}
+
 #cpu {
 	color: @red;
 }
@@ -348,6 +352,7 @@ window#waybar.hidden {
 #backlight, 
 #battery,
 #clock,
+#custom-gpu-icon,
 #cpu,
 #disk,
 #memory,
@@ -363,6 +368,7 @@ window#waybar.hidden {
 #backlight.2, 
 #battery.2,
 #clock.2,
+#custom-gpu,
 #cpu.2,
 #disk.2,
 #memory.2,
@@ -376,4 +382,11 @@ window#waybar.hidden {
 	border-radius: 0px;
 	margin: 6px 6px 6px 0px ;
 	padding: 5px 6px 4px 6px;
+}
+
+/* Keep the original gap after each closed drawer. The open value owns its gap. */
+#gpu-details:not(.expanded) #custom-gpu-icon,
+#bluetooth-details:not(.expanded) #bluetooth,
+#network-details:not(.expanded) #network {
+    margin-right: 6px;
 }

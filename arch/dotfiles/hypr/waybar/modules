@@ -3,6 +3,36 @@
 // Waybar modules configuration -----------------------------
 
 {
+    "group/gpu-details": {
+        "orientation": "inherit",
+        "drawer": { "click-to-reveal": true, "start-expanded": false, "transition-duration": 0 },
+        "modules": ["custom/gpu-icon", "custom/gpu"]
+    },
+
+    "group/bluetooth-details": {
+        "orientation": "inherit",
+        "drawer": { "click-to-reveal": true, "start-expanded": false, "transition-duration": 0 },
+        "modules": ["bluetooth", "bluetooth#2"]
+    },
+
+    "group/network-details": {
+        "orientation": "inherit",
+        "drawer": { "click-to-reveal": true, "start-expanded": false, "transition-duration": 0 },
+        "modules": ["network", "network#2"]
+    },
+
+    "custom/gpu-icon": {
+        "format": "󰢮",
+        "tooltip": false
+    },
+    "custom/gpu": {
+        "min-length": 8,
+        "max-length": 8,
+        "exec": "awk '{print ($1 == 0 ? \"Idle\" : $1 \" MHz\")}' /sys/bus/pci/devices/0000:00:02.0/drm/card*/gt/gt0/rps_act_freq_mhz 2>/dev/null || echo N/A",
+        "interval": 2,
+        "tooltip-format": "Intel Iris Xe Graphics · Current GPU clock"
+    },
+
 	// waybar-backlight
     "backlight": {
 		"interval": 2,
@@ -15,6 +45,8 @@
         "tooltip": false,
     },
     "backlight#2": {
+        "min-length": 4,
+        "max-length": 4,
 		"interval": 2,
         //"device": "amdgpu_bl0",
         "format": "{percent}%",
@@ -44,6 +76,8 @@
         "tooltip": true,
     },
     "battery#2": {
+        "min-length": 4,
+        "max-length": 10,
 		"interval": 60,
 		//"bat": "BAT1",
 		//"adapter": "ACAD",
@@ -58,7 +92,7 @@
         "format-charging": "{capacity}%",
         "format-plugged": "{capacity}%",
         "format-full": "Full",
-        "format-alt": "{time}",
+        "format-alt": "{time:>10}",
         "format-time": "{H}h {M}min",
         "tooltip": true,
     },
@@ -77,10 +111,10 @@
         "tooltip-format": "{controller_alias}\t{controller_address}",
         "tooltip-format-connected": "{controller_alias}\t{controller_address}\n\n{device_enumerate}",
         "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
-        "on-click": "~/.config/hypr/scripts/rofi_bluetooth",
-        "on-click-right": "blueman-manager",
     },
     "bluetooth#2": {
+        "min-length": 14,
+        "max-length": 14,
         //"controller": "controller1",
         //"format-device-preference": "",
         "format": "{status}",
@@ -103,6 +137,8 @@
         "format": "",
     },
     "clock#2": {
+        "min-length": 8,
+        "max-length": 16,
 		"interval": 60,
         "tooltip-format": "<big>{:%B %Y}</big>\n<tt><small>{calendar}</small></tt>",
         "format": "{:%I:%M %p}",
@@ -115,6 +151,8 @@
          "format": "",
     },
     "cpu#2": {
+        "min-length": 4,
+        "max-length": 4,
          "interval": 5,
          "format": "{usage}%",
     },
@@ -128,6 +166,8 @@
     },
 
     "custom/lightmode": {
+        "min-length": 2,
+        "max-length": 2,
          "exec": "$HOME/.config/hypr/waybar/lightmode",
          "interval": 1,
          "format": "{}",
@@ -136,6 +176,8 @@
     },
 
     "custom/sunset": {
+        "min-length": 2,
+        "max-length": 2,
          "exec": "$HOME/.config/hypr/waybar/sunset",
          "interval": 1,
          "format": "{}",
@@ -147,6 +189,8 @@
     },
 
     "custom/fps": {
+        "min-length": 12,
+        "max-length": 12,
          "exec": "$HOME/.config/hypr/waybar/fps",
          "interval": 2,
          "return-type": "json",
@@ -181,6 +225,8 @@
          "format": "",
     },           	
     "disk#2": {
+        "min-length": 8,
+        "max-length": 8,
          "interval": 30,
          "format": "{free}",
     },           	
@@ -191,17 +237,20 @@
          "format": "",
     },
     "memory#2": {
+        "min-length": 5,
+        "max-length": 5,
          "interval": 10,
          "format": "{used:0.1f}G",
     },
            
 	// waybar-spotify
     "custom/spotify": {
+        "min-length": 18,
+        "max-length": 18,
         "exec": "$HOME/.config/hypr/waybar/spotify",
         "interval": 1,
         "format": "{}",
         "tooltip": true,
-        "max-length": 40,
         "on-click": "playerctl -p spotify play-pause",
         "on-click-middle": "playerctl -p spotify previous",
         "on-click-right": "playerctl -p spotify next",
@@ -263,9 +312,10 @@
         "format-disabled": "睊",
         "tooltip-format": " {ifname} via {gwaddr}",
         //"on-click": "[[ ! `pidof nm-connection-editor` ]] && nm-connection-editor || pkill nm-connection-e",
-        "on-click": "~/.config/hypr/scripts/rofi_network",
     },
     "network#2": {
+        "min-length": 18,
+        "max-length": 18,
 		"interval": 5,
         //"interface": "wlan*", // (Optional) To force the use of this interface, set it for netspeed to work
         "format-wifi": "{essid}",
@@ -273,7 +323,8 @@
         "format-linked": "{ifname} (No IP)",
         "format-disconnected": "Disconnected",
         "format-disabled": "Disabled",
-        "format-alt": " {bandwidthUpBytes} |  {bandwidthDownBytes}",
+        "format-alt": " {bandwidthUpBytesCompact} |  {bandwidthDownBytesCompact}",
+        "format-alt-click": "click-right",
         "tooltip-format": " {ifname} via {gwaddr}",
         "on-click": "~/.config/hypr/scripts/rofi_network",
     },
@@ -302,6 +353,8 @@
         "smooth-scrolling-threshold": 1,
     },
     "pulseaudio#2": {
+        "min-length": 4,
+        "max-length": 4,
         //"format": "{volume}% {icon} {format_source}",
         "format": "{volume}%",
         "format-muted": "Mute",

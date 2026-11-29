@@ -90,7 +90,7 @@ run_cmd() {
 	if [[ "$1" == '--opt1' ]]; then
 		hyprlock
 	elif [[ "$1" == '--opt2' ]]; then
-		confirm_run 'hyprctl dispatch "hl.dsp.exit()" 2>/dev/null || pkill -x -u $USER Hyprland'
+		confirm_run '"$HOME/.config/dwl/switch-wm.sh"'
 	elif [[ "$1" == '--opt3' ]]; then
 		confirm_run 'mpc -q pause' 'pulsemixer --mute' 'systemctl suspend'
 	elif [[ "$1" == '--opt4' ]]; then

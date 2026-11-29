@@ -23,7 +23,6 @@ def toggle_overlay():
             f.write(new_content)
         subprocess.run(["hyprctl", "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["notify-send", "-u", "low", "-i", "preferences-desktop-display", "FPS Overlay", state_text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["killall", "-SIGUSR2", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         pass
 
@@ -32,7 +31,6 @@ def set_hz(target_hz):
         cmd = f'hl.monitor({{ output = "eDP-1", mode = "1920x1080@{target_hz}.00Hz", position = "0x0", scale = 1.0 }})'
         subprocess.run(["hyprctl", "eval", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["notify-send", "-u", "low", "-i", "video-display", "Display Refresh Rate", f"Switched to {target_hz}Hz"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["killall", "-SIGUSR2", "waybar"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception:
         pass
 
@@ -70,8 +68,6 @@ def get_status():
     text = f"{icon} {hz}Hz"
     if vrr:
         text += " VRR"
-    if overlay:
-        text += " [FPS]"
 
     tooltip = (
         f"Monitor: eDP-1\n"
@@ -83,14 +79,12 @@ def get_status():
         f"• Scroll: 144Hz (Up) / 60Hz (Down)"
     )
 
-    cls = "vrr"
-    if overlay:
-        cls += " active"
+    classes = ["vrr", "active"] if overlay else ["vrr"]
 
     print(json.dumps({
         "text": text,
         "tooltip": tooltip,
-        "class": cls
+        "class": classes
     }))
 
 if __name__ == "__main__":

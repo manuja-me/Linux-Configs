@@ -1495,5 +1495,11 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # PyGObject's finalizers segfault on shutdown with Python 3.14
+    # (coredump: g_object_get_qdata <- _gi.cpython-314).  Skip interpreter
+    # teardown entirely; there is nothing left to flush at this point.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
 
 # vim: set et ts=4 sw=4 :
