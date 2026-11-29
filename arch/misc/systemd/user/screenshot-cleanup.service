@@ -1,0 +1,9 @@
+[Unit]
+Description=Delete screenshots older than 30 days
+
+[Service]
+Type=oneshot
+# No backslash escaping: systemd does not invoke a shell, so the
+# parentheses are passed to find as plain arguments.  -ignore_readdir_race
+# silences the race when a screenshot is deleted while find walks the dir.
+ExecStart=/usr/bin/find %h/Pictures/Screenshots -ignore_readdir_race -maxdepth 1 -type f ( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' ) -mtime +30 -delete

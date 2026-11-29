@@ -39,7 +39,9 @@ on_error() {
 }
 trap 'on_error $LINENO "${FUNCNAME[0]:-main}" "$BASH_COMMAND"' ERR
 
-if [[ -e /dev/tty ]]; then
+HAS_TTY=false
+if (: </dev/tty) 2>/dev/null; then
+    HAS_TTY=true
     exec </dev/tty
 fi
 
@@ -59,7 +61,7 @@ prompt_input() {
     local prompt_text="$1"
     local default_val="$2"
     local reply=""
-    if [[ -e /dev/tty ]]; then
+    if [[ "$HAS_TTY" == true ]]; then
         read -r -p "$prompt_text" reply </dev/tty || true
     fi
     echo "${reply:-$default_val}"
@@ -71,7 +73,7 @@ prompt_yn() {
     local hint="[y/N]"
     [[ "$default_ans" =~ ^[Yy]$ ]] && hint="[Y/n]"
     local reply=""
-    if [[ -e /dev/tty ]]; then
+    if [[ "$HAS_TTY" == true ]]; then
         read -r -p "${prompt_text} ${hint}: " reply </dev/tty || true
     fi
     reply="${reply:-$default_ans}"
@@ -119,6 +121,10 @@ restore_snapshot() {
 
     local choice
     choice="$(prompt_input "Select snapshot number [1-${#backups[@]}, default: 1]: " "1")"
+    if [[ ! "$choice" =~ ^[0-9]+$ ]]; then
+        log_err "Invalid selection."
+        exit 1
+    fi
     local idx=$((choice - 1))
     if [[ $idx -lt 0 || $idx -ge ${#backups[@]} ]]; then
         log_err "Invalid selection."
@@ -190,8 +196,13 @@ clean_arch_slate() {
     for cfg in "${rice_configs[@]}"; do
         rm -rf "${CONFIG_DIR:?}/$cfg"
     done
-    rm -rf "$CONFIG_DIR/environment.d" "$CONFIG_DIR/xdg-terminals.list" "$CONFIG_DIR/systemd/user/waybar.service" "$CONFIG_DIR/systemd/user/default.target.wants/waybar.service" "$CONFIG_DIR/systemd/user/hermes-gateway.service"
-    rm -f "$USER_HOME/.gtkrc-2.0" "$USER_HOME/.local/bin/transmission-qt" "$USER_HOME/.local/bin/wal"
+    rm -rf "$CONFIG_DIR/environment.d" "$CONFIG_DIR/xdg-terminals.list" "$CONFIG_DIR/mimeapps.list" \
+        "$CONFIG_DIR/systemd/user/waybar.service" "$CONFIG_DIR/systemd/user/default.target.wants/waybar.service" \
+        "$CONFIG_DIR/systemd/user/graphical-session.target.wants/waybar.service" \
+        "$CONFIG_DIR/systemd/user/lid-inhibit.service" "$CONFIG_DIR/systemd/user/hermes-gateway.service" \
+        "$CONFIG_DIR/systemd/user/screenshot-cleanup.service" "$CONFIG_DIR/systemd/user/screenshot-cleanup.timer" \
+        "$CONFIG_DIR/systemd/user/timers.target.wants/screenshot-cleanup.timer"
+    rm -f "$USER_HOME/.gtkrc-2.0" "$USER_HOME/.local/bin/transmission-qt" "$USER_HOME/.local/bin/wal" "$USER_HOME/.local/bin/system-hygiene"
     rm -rf "$DATA_DIR/themes/Manhattan" "$DATA_DIR/themes/Catppuccin-Mocha" "$DATA_DIR/themes/White"
     rm -rf "$DATA_DIR/icons/Luv-Folders" "$DATA_DIR/icons/Luv-Folders-Dark" "$DATA_DIR/icons/Archcraft" "$DATA_DIR/icons/Archcraft-Dark"
     rm -rf "$DATA_DIR/icons/Qogirr" "$DATA_DIR/icons/Qogirr-Dark" "$DATA_DIR/icons/Sweet"
@@ -199,7 +210,7 @@ clean_arch_slate() {
     # 3. Remove system session launchers & hooks
     log_info "Removing system session launchers and Pacman hooks..."
     run_root rm -f /usr/local/bin/run-hyprland /usr/local/bin/run-hyprland-cat
-    run_root rm -f /usr/share/wayland-sessions/hyprland-cat.desktop
+    run_root rm -f /usr/share/wayland-sessions/hyprland.desktop /usr/share/wayland-sessions/hyprland-cat.desktop
     run_root rm -f /etc/pacman.d/hooks/archcraft-hook-hyprland.hook /etc/pacman.d/hooks/archcraft-hook-hyprland-uwsm.hook
     run_root rm -f /etc/systemd/zram-generator.conf
 

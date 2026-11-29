@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ -e /dev/tty ]]; then
+if (: </dev/tty) 2>/dev/null; then
     exec </dev/tty
 fi
 
@@ -9,8 +9,8 @@ echo "=========================================================="
 echo "  Google Antigravity Arch Linux Environment Setup"
 echo "=========================================================="
 
-TARGET_USER="${SUDO_USER:-$USER}"
-USER_HOME=$(eval echo "~$TARGET_USER")
+TARGET_USER="${SUDO_USER:-${USER:-$(id -un)}}"
+USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 
 echo "==> Configuring environment for user: $TARGET_USER ($USER_HOME)"
 
@@ -20,7 +20,11 @@ echo "==> Configuring environment for user: $TARGET_USER ($USER_HOME)"
 echo "==> [1/7] Installing base system dependencies with pacman..."
 if [[ $EUID -ne 0 ]] && ! sudo -n true 2>/dev/null; then
     echo "==> Sudo privileges required — please type your sudo password:"
-    sudo -v </dev/tty
+    if (: </dev/tty) 2>/dev/null; then
+        sudo -v </dev/tty
+    else
+        sudo -v
+    fi
 fi
 sudo pacman -S --needed --noconfirm \
     base-devel \
@@ -47,21 +51,21 @@ fi
 # 2. Antigravity & UV Installation
 # -----------------------------------------------------------------------------
 echo "==> [2/7] Installing Antigravity and uv..."
-if [ -n "$AUR_HELPER" ]; then
+if [[ -n "$AUR_HELPER" ]]; then
     echo "Found AUR helper ($AUR_HELPER). Installing packages..."
-    $AUR_HELPER -S --needed --noconfirm antigravity-cli antigravity-ide uv || true
-else
-    echo "No AUR helper found. Installing via official standalone install scripts..."
-    if ! command -v agy &>/dev/null; then
-        curl -fsSL https://antigravity.google/cli/install.sh | sh
-    fi
-    if ! command -v uv &>/dev/null; then
-        curl -LsSf https://astral.sh/uv/install.sh | sh
-    fi
+    $AUR_HELPER -S --needed --noconfirm antigravity-ide uv || true
 fi
 
-# Add local binary paths to environment
 export PATH="$USER_HOME/.local/bin:$USER_HOME/.cargo/bin:$USER_HOME/.bun/bin:$PATH"
+
+if ! command -v agy &>/dev/null; then
+    echo "Installing agy CLI via official standalone installer..."
+    curl -fsSL https://antigravity.google/cli/install.sh | sh || true
+fi
+if ! command -v uv &>/dev/null; then
+    echo "Installing uv via official standalone installer..."
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+fi
 
 # -----------------------------------------------------------------------------
 # 3. Python Tools (headroom & specify)
@@ -291,92 +295,71 @@ cat << EOF > "$USER_HOME/.gemini/settings.json"
 EOF
 
 # 6.5 UI Preferences, Permissions & Plugins Configuration (config.json)
-cat << 'EOF' > "$USER_HOME/.gemini/config/config.json"
-{
-  "plugins": {
-    "andrej-karpathy-skills": {
-      "enabled": true
-    },
-    "chisle": {
-      "enabled": true
-    },
-    "chrome-devtools-plugin": {
-      "enabled": true
-    },
-    "google-antigravity-sdk": {
-      "enabled": true
-    },
-    "i-have-adhd": {
-      "enabled": true
-    },
-    "modern-web-guidance-plugin": {
-      "enabled": true
-    }
-  },
-  "userSettings": {
+python3 - << EOF
+import json, os
+
+config_path = "$USER_HOME/.gemini/config/config.json"
+config = {}
+if os.path.exists(config_path):
+    try:
+        with open(config_path, "r") as f:
+            config = json.load(f)
+    except Exception:
+        config = {}
+
+plugins = config.setdefault("plugins", {})
+for p in [
+    "andrej-karpathy-skills",
+    "chisle",
+    "chrome-devtools-plugin",
+    "i-have-adhd",
+    "modern-web-guidance-plugin",
+]:
+    plugins.setdefault(p, {})["enabled"] = True
+
+defaults = {
     "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
     "conversationWidth": "CONVERSATION_WIDTH_WIDE",
-    "customThemeSeedsDark": {
-      "background": "#101010",
-      "foregroundOverride": "#FFFFFF",
-      "primary": "#FFC799"
-    },
-    "customThemeSeedsLight": {
-      "background": "#FAF4E5",
-      "foregroundOverride": "#435155",
-      "primary": "#CB4B16"
-    },
-    "enableTerminalSandbox": false,
-    "globalPermissionGrants": {
-      "allow": [
-        "command(gh auth status)",
-        "command(npm install)",
-        "mcp(claude-mem/search)",
-        "mcp(claude-mem/prime_corpus)",
-        "mcp(claude-mem/get_observations)",
-        "mcp(claude-mem/smart_outline)"
-      ]
-    },
+    "enableTerminalSandbox": False,
     "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
-    "remoteControlEnabled": false,
-    "themeMode": "THEME_MODE_DARK"
-  }
+    "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
+    "remoteControlEnabled": True,
+    "themeMode": "THEME_MODE_INHERIT",
 }
+user_settings = config.setdefault("userSettings", {})
+for k, v in defaults.items():
+    user_settings.setdefault(k, v)
+
+with open(config_path, "w") as f:
+    json.dump(config, f, indent=2)
 EOF
 
-# 6.6 Global Plugin Manifests
-mkdir -p "$USER_HOME/.gemini/config/plugins/chrome-devtools-plugin"
-cat << 'EOF' > "$USER_HOME/.gemini/config/plugins/chrome-devtools-plugin/plugin.json"
+# 6.6 Global Plugin Manifests (only create if not already deployed by setup-skills.sh)
+if [[ ! -f "$USER_HOME/.gemini/config/plugins/chrome-devtools-plugin/plugin.json" ]]; then
+    mkdir -p "$USER_HOME/.gemini/config/plugins/chrome-devtools-plugin"
+    cat << 'EOF' > "$USER_HOME/.gemini/config/plugins/chrome-devtools-plugin/plugin.json"
 {
   "name": "chrome-devtools-plugin",
-  "version": "0.21.0",
+  "version": "1.10.1",
   "description": "Reliable automation, in-depth debugging, and performance analysis in Chrome using Chrome DevTools and Puppeteer",
   "author": { "name": "Chrome DevTools Team", "email": "devtools-dev@chromium.org" },
   "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
   "license": "Apache-2.0"
 }
 EOF
+fi
 
-mkdir -p "$USER_HOME/.gemini/config/plugins/google-antigravity-sdk"
-cat << 'EOF' > "$USER_HOME/.gemini/config/plugins/google-antigravity-sdk/plugin.json"
-{
-  "name": "google-antigravity-sdk",
-  "version": "0.0.4",
-  "description": "Using the Google Antigravity Python SDK to build AI agents",
-  "author": { "name": "Google" },
-  "license": "Apache-2.0"
-}
-EOF
-
-mkdir -p "$USER_HOME/.gemini/config/plugins/modern-web-guidance-plugin"
-cat << 'EOF' > "$USER_HOME/.gemini/config/plugins/modern-web-guidance-plugin/plugin.json"
+if [[ ! -f "$USER_HOME/.gemini/config/plugins/modern-web-guidance-plugin/plugin.json" ]]; then
+    mkdir -p "$USER_HOME/.gemini/config/plugins/modern-web-guidance-plugin"
+    cat << 'EOF' > "$USER_HOME/.gemini/config/plugins/modern-web-guidance-plugin/plugin.json"
 {
   "name": "modern-web-guidance-plugin",
-  "version": "0.0.151",
+  "version": "1.0.1",
   "description": "Keep your coding agent up to date with the latest web best practices",
   "author": { "name": "Google Chrome" }
 }
 EOF
+fi
 
 # -----------------------------------------------------------------------------
 # 7. Verification & Permissions

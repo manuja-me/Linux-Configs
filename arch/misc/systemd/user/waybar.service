@@ -1,6 +1,9 @@
 [Unit]
 Description=Waybar status bar
 Documentation=https://github.com/Alexays/Waybar/wiki/
+# Start only once the compositor has brought the graphical session up,
+# otherwise WAYLAND_DISPLAY is not set yet and waybar exits with
+# "cannot open display:".
 After=graphical-session.target
 PartOf=graphical-session.target
 
@@ -8,7 +11,7 @@ PartOf=graphical-session.target
 ExecStart=/usr/bin/waybar --bar main-bar --log-level error --config %h/.config/hypr/waybar/config --style %h/.config/hypr/waybar/style.css
 ExecReload=/usr/bin/kill -SIGUSR2 $MAINPID
 Restart=always
-RestartSec=1
+RestartSec=3
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

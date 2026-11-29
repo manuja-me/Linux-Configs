@@ -9,8 +9,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET_USER="${SUDO_USER:-$USER}"
-USER_HOME="$(eval echo "~$TARGET_USER")"
+TARGET_USER="${SUDO_USER:-${USER:-$(id -un)}}"
+USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 
 SKILLS_DIR="$USER_HOME/.gemini/config/skills"
 PLUGINS_DIR="$USER_HOME/.gemini/config/plugins"
@@ -18,6 +18,27 @@ CONFIG_DIR="$USER_HOME/.gemini/config"
 
 echo "==> Installing Antigravity skills & plugins for user: $TARGET_USER"
 mkdir -p "$SKILLS_DIR" "$PLUGINS_DIR" "$CONFIG_DIR"
+
+link_replace() {
+    local target="$1"
+    local link_path="$2"
+    rm -rf "$link_path"
+    ln -s "$target" "$link_path"
+}
+
+clone_or_update() {
+    local repo_url="$1"
+    local dest_dir="$2"
+    local label="$3"
+    if [[ ! -d "$dest_dir/.git" ]]; then
+        echo " -> Cloning $label..."
+        rm -rf "$dest_dir"
+        git clone "$repo_url" "$dest_dir"
+    else
+        echo " -> Updating $label..."
+        git -C "$dest_dir" pull --rebase || true
+    fi
+}
 
 # -----------------------------------------------------------------------------
 # 1. Restore Bundled Skills & Plugins from Repository
@@ -37,42 +58,41 @@ fi
 # -----------------------------------------------------------------------------
 echo "==> [3/4] Cloning & updating external Git skills and plugins..."
 
-# 2.1 andrej-karpathy-skills (karpathy-guidelines)
-KARPATHY_DIR="$PLUGINS_DIR/andrej-karpathy-skills"
-if [[ ! -d "$KARPATHY_DIR/.git" ]]; then
-    echo " -> Cloning andrej-karpathy-skills..."
-    rm -rf "$KARPATHY_DIR"
-    git clone https://github.com/multica-ai/andrej-karpathy-skills "$KARPATHY_DIR"
-else
-    echo " -> Updating andrej-karpathy-skills..."
-    git -C "$KARPATHY_DIR" pull --rebase || true
+clone_or_update "https://github.com/multica-ai/andrej-karpathy-skills" "$PLUGINS_DIR/andrej-karpathy-skills" "andrej-karpathy-skills"
+clone_or_update "https://github.com/ayghri/i-have-adhd.git" "$PLUGINS_DIR/i-have-adhd" "i-have-adhd plugin"
+if [[ -d "$PLUGINS_DIR/i-have-adhd/skills/i-have-adhd" ]]; then
+    cp -rf "$PLUGINS_DIR/i-have-adhd/skills/i-have-adhd" "$SKILLS_DIR/"
 fi
 
-# 2.2 i-have-adhd (ADHD-optimized output)
-ADHD_PLUGIN_DIR="$PLUGINS_DIR/i-have-adhd"
-if [[ ! -d "$ADHD_PLUGIN_DIR/.git" ]]; then
-    echo " -> Cloning i-have-adhd plugin..."
-    rm -rf "$ADHD_PLUGIN_DIR"
-    git clone https://github.com/ayghri/i-have-adhd.git "$ADHD_PLUGIN_DIR"
-else
-    echo " -> Updating i-have-adhd plugin..."
-    git -C "$ADHD_PLUGIN_DIR" pull --rebase || true
-fi
-# Ensure standalone skill mirror is in place
-if [[ -d "$ADHD_PLUGIN_DIR/skills/i-have-adhd" ]]; then
-    cp -rf "$ADHD_PLUGIN_DIR/skills/i-have-adhd" "$SKILLS_DIR/"
+clone_or_update "https://github.com/murphyaidanbusiness-ux/condom.git" "$PLUGINS_DIR/condom" "condom"
+link_replace "$PLUGINS_DIR/condom" "$SKILLS_DIR/condom"
+
+clone_or_update "https://github.com/pbakaus/impeccable.git" "$PLUGINS_DIR/impeccable" "impeccable"
+if [[ -d "$PLUGINS_DIR/impeccable/.claude/skills/impeccable" ]]; then
+    link_replace "$PLUGINS_DIR/impeccable/.claude/skills/impeccable" "$SKILLS_DIR/impeccable"
 fi
 
-# 2.3 task-observer (Continuous learning & meta-observation)
-TASK_OBS_DIR="$SKILLS_DIR/task-observer"
-if [[ ! -d "$TASK_OBS_DIR/.git" ]]; then
-    echo " -> Cloning task-observer..."
-    rm -rf "$TASK_OBS_DIR"
-    git clone https://github.com/rebelytics/one-skill-to-rule-them-all.git "$TASK_OBS_DIR"
-else
-    echo " -> Updating task-observer..."
-    git -C "$TASK_OBS_DIR" pull --rebase || true
+clone_or_update "https://github.com/mattpocock/skills.git" "$PLUGINS_DIR/mattpocock-skills" "mattpocock-skills"
+if [[ -d "$PLUGINS_DIR/mattpocock-skills/skills/engineering/setup-matt-pocock-skills" ]]; then
+    link_replace "$PLUGINS_DIR/mattpocock-skills/skills/engineering/setup-matt-pocock-skills" "$SKILLS_DIR/setup-matt-pocock-skills"
 fi
+
+clone_or_update "https://github.com/DietrichGebert/ponytail.git" "$PLUGINS_DIR/ponytail" "ponytail"
+if [[ -d "$PLUGINS_DIR/ponytail/skills/ponytail" ]]; then
+    link_replace "$PLUGINS_DIR/ponytail/skills/ponytail" "$SKILLS_DIR/ponytail"
+fi
+
+UNDERSTAND_REPO="$USER_HOME/.understand-anything/repo"
+mkdir -p "$USER_HOME/.understand-anything"
+clone_or_update "https://github.com/Egonex-AI/Understand-Anything.git" "$UNDERSTAND_REPO" "understand-anything"
+if [[ -d "$UNDERSTAND_REPO/understand-anything-plugin" ]]; then
+    link_replace "$UNDERSTAND_REPO/understand-anything-plugin" "$PLUGINS_DIR/understand-anything"
+    for skill_dir in "$UNDERSTAND_REPO/understand-anything-plugin/skills"/*/; do
+        [[ -d "$skill_dir" ]] && link_replace "${skill_dir%/}" "$SKILLS_DIR/$(basename "$skill_dir")"
+    done
+fi
+
+clone_or_update "https://github.com/rebelytics/one-skill-to-rule-them-all.git" "$SKILLS_DIR/task-observer" "task-observer"
 
 # Initialize observations directory if not present
 OBS_DIR="$USER_HOME/.gemini/skill-observations"
@@ -121,9 +141,8 @@ plugins_to_enable = [
     "andrej-karpathy-skills",
     "chisle",
     "chrome-devtools-plugin",
-    "google-antigravity-sdk",
     "i-have-adhd",
-    "modern-web-guidance-plugin"
+    "modern-web-guidance-plugin",
 ]
 
 for p in plugins_to_enable:
@@ -131,6 +150,9 @@ for p in plugins_to_enable:
         config["plugins"][p] = {"enabled": True}
     else:
         config["plugins"][p]["enabled"] = True
+
+if os.path.isdir("$PLUGINS_DIR/google-antigravity-sdk"):
+    config["plugins"].setdefault("google-antigravity-sdk", {})["enabled"] = True
 
 with open(config_path, "w") as f:
     json.dump(config, f, indent=2)

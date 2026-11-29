@@ -9,7 +9,7 @@
 set -Eeuo pipefail
 
 # Attach stdin to /dev/tty immediately so sudo/su/interactive prompts work when piped via curl | bash
-if [[ -e /dev/tty ]]; then
+if (: </dev/tty) 2>/dev/null; then
     exec </dev/tty
 fi
 
@@ -99,12 +99,17 @@ else
 fi
 ok "Repository ready at ${CLONE_DIR}."
 
+if [[ $EUID -eq 0 && -n "${SUDO_USER:-}" ]]; then
+    chown -R "${SUDO_USER}:${SUDO_USER}" "${CLONE_DIR}"
+fi
+
 chmod -v +x "${CLONE_DIR}/arch/install.sh" "${CLONE_DIR}/arch/restore.sh" "${CLONE_DIR}/arch/setup-antigravity.sh" "${CLONE_DIR}/arch/setup-skills.sh" "${CLONE_DIR}/arch/sync-from-live.sh"
+[[ -f "${CLONE_DIR}/arch/boot-recovery/recover-boot.sh" ]] && chmod -v +x "${CLONE_DIR}/arch/boot-recovery/recover-boot.sh"
 
 # 6. Hand off to interactive installer with /dev/tty attached for stdin
 set +x
 info "Launching interactive Arch installer..."
-if [[ -e /dev/tty ]]; then
+if (: </dev/tty) 2>/dev/null; then
     bash "${CLONE_DIR}/arch/install.sh" "$@" </dev/tty
 else
     bash "${CLONE_DIR}/arch/install.sh" "$@"

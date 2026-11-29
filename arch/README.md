@@ -80,10 +80,10 @@ Ensure your network, audio, Bluetooth, and GPU drivers are installed and active.
 sudo pacman -S --needed mesa vulkan-intel intel-media-driver libva-intel-driver
 
 # For AMD Graphics:
-sudo pacman -S --needed mesa vulkan-radeon libva-mesa-driver
+sudo pacman -S --needed mesa vulkan-radeon
 
 # For NVIDIA Graphics (refer to NVIDIA section below for Wayland env vars):
-sudo pacman -S --needed nvidia-dkms nvidia-utils libva-nvidia-driver
+sudo pacman -S --needed nvidia-open-dkms nvidia-utils libva-nvidia-driver
 ```
 
 #### 1.2 PipeWire Audio System
@@ -123,20 +123,20 @@ cd ~ && rm -rf /tmp/yay-bin
 ```bash
 # Official Packages
 sudo pacman -S --needed \
-    hyprland hyprlock hypridle hyprpaper hyprpicker hyprsunset xorg-xwayland \
+    hyprland hyprlock hypridle hyprpaper hyprpicker hyprsunset xorg-xwayland uwsm \
     xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
     xdg-user-dirs xdg-utils qt5-wayland qt6-wayland qt5ct \
     waybar rofi wofi mako yad libnotify \
     polkit-gnome polkit-kde-agent \
     kitty alacritty foot thunar thunar-archive-plugin thunar-volman \
     tumbler file-roller xarchiver viewnior geany mpd mpc mpv \
-    grim slurp swappy imagemagick wl-clipboard wf-recorder \
-    python-pywal brightnessctl light pastel fastfetch btop \
+    grim slurp swappy imagemagick wl-clipboard wf-recorder cliphist \
+    brightnessctl pastel fastfetch btop \
     noto-fonts noto-fonts-emoji ttf-jetbrains-mono ttf-jetbrains-mono-nerd \
     ttf-nerd-fonts-symbols otf-font-awesome sddm
 
 # AUR Packages
-yay -S --needed wlogout sddm-astronaut-theme
+yay -S --needed wlogout python-pywal light sddm-theme-corners-git sddm-astronaut-theme
 ```
 
 ---
@@ -215,30 +215,27 @@ done
 cp -f "$SRC/dotfiles/zsh/.zshrc" ~/.zshrc
 cp -f "$SRC/dotfiles/zsh/.zprofile" ~/.zprofile 2>/dev/null || true
 
-# 5. Misc App Configs (GTK2/3, Ncmpcpp, Ranger, Geany, MIME defaults)
-mkdir -p ~/.config/gtk-3.0 ~/.config/geany ~/.config/ncmpcpp ~/.config/ranger
+# 5. Misc App Configs, User Services & Local Wrappers (GTK2/3/4, Ncmpcpp, Ranger, Geany, MIME defaults)
+mkdir -p ~/.config/gtk-3.0 ~/.config/gtk-4.0 ~/.config/geany ~/.config/ncmpcpp ~/.config/ranger ~/.config/systemd/user ~/.local/bin
 cp -f "$SRC/misc/.gtkrc-2.0" ~/.gtkrc-2.0
 cp -f "$SRC/misc/gtk-3.0/gtk.css" ~/.config/gtk-3.0/
 cp -f "$SRC/misc/gtk-3.0/settings.ini" ~/.config/gtk-3.0/
+cp -f "$SRC/misc/gtk-4.0/settings.ini" ~/.config/gtk-4.0/
 cp -f "$SRC/misc/xdg-terminals.list" ~/.config/
 cp -f "$SRC/misc/mimeapps.list" ~/.config/
+cp -pf "$SRC/misc/wal" "$SRC/misc/transmission-qt" "$SRC/misc/system-hygiene" ~/.local/bin/
 cp -rf "$SRC/misc/geany"/* ~/.config/geany/
 cp -rf "$SRC/misc/ncmpcpp"/* ~/.config/ncmpcpp/
 cp -rf "$SRC/misc/ranger"/* ~/.config/ranger/
+cp -rf "$SRC/misc/systemd/user"/. ~/.config/systemd/user/
 
-# 6. Default Environment Variables
-mkdir -p ~/.config/environment.d
-cat > ~/.config/environment.d/10-terminal.conf << 'EOF'
-TERMINAL=kitty
-BROWSER=firefox
-EDITOR=nvim
-VISUAL=nvim
-QT_QPA_PLATFORMTHEME=qt5ct
-QT_STYLE_OVERRIDE=Fusion
-EOF
+# 6. Default Environment Variables & Wallpapers
+mkdir -p ~/.config/environment.d ~/Pictures/wallpapers
+cp -rf "$SRC/misc/environment.d"/* ~/.config/environment.d/
+cp -rf "$SRC/dotfiles/wallpapers"/. ~/Pictures/wallpapers/
 
 # Make all scripts executable
-chmod +x ~/.config/hypr/scripts/* ~/.config/hyprcat/scripts/* ~/.config/hypr/theme/theme.sh ~/.config/hyprcat/theme/theme.sh ~/.config/hypr/waybar/lightmode
+chmod +x ~/.config/hypr/scripts/* ~/.config/hyprcat/scripts/* ~/.config/hypr/theme/theme.sh ~/.config/hyprcat/theme/theme.sh ~/.config/hypr/waybar/{lightmode,fps,spotify,sunset} ~/.config/hyprcat/waybar/{lightmode,spotify,sunset} ~/.local/bin/{wal,transmission-qt,system-hygiene}
 ```
 
 ---
@@ -346,7 +343,10 @@ gsettings set org.gnome.desktop.wm.preferences button-layout ":"
 | `Super + F` | Toggle Window Fullscreen |
 | `Super + 1..9` | Switch to Workspace 1–9 |
 | `Super + Shift + 1..9` | Move Active Window to Workspace 1–9 |
-| `Ctrl + Alt + L` | Lock Screen (`hyprlock`) |
+| `Super + 0` / `Super + Shift + 0` | Toggle / Move Window to Special Workspace (`magic`) |
+| `Super + H` / `Super + Alt + L` | Switch Group Window (Prev / Next) |
+| `Super + Shift + L` | Toggle Active Group Lock |
+| `Super + L` / `Ctrl + Alt + L` | Lock Screen (`hyprlock`) |
 | `Print` | Select Area Screenshot |
 | `Super + Print` | Instant Fullscreen Screenshot |
 | `Ctrl + Print` | Active Window Screenshot |
@@ -374,13 +374,14 @@ The rice includes a master theme engine in `~/.config/hypr/theme/theme.sh` that 
 > You can also click the **palette / sun icon** on the right side of the Waybar status bar to switch themes with one click!
 
 ### 2. Multi-Monitor, Refresh Rate & FPS Control
-Edit [20-monitor.conf](file:///home/user/.config/hypr/config.d/20-monitor.conf):
-```ini
-# Internal laptop display (1080p @ 144Hz)
-monitor = eDP-1, 1920x1080@144, 0x0, 1
-
-# Mirror any connected external display (TV / HDMI / DP) to eDP-1
-monitor = , preferred, auto, 1, mirror, eDP-1
+Edit [hyprland.lua](dotfiles/hypr/hyprland.lua) (`~/.config/hypr/hyprland.lua`):
+```lua
+hl.monitor({
+    output   = "",
+    mode     = "preferred",
+    position = "auto",
+    scale    = 1.0,
+})
 ```
 
 > [!TIP]
@@ -391,11 +392,11 @@ monitor = , preferred, auto, 1, mirror, eDP-1
 > - **Battery Health**: `auto_refresh.sh` monitors power supply state and enforces an 80% charge threshold (`charge_control_end_threshold`) to prolong battery longevity.
 
 ### 3. Touchpad Gestures & Keyboard Layout
-Edit [04-input.conf](file:///home/user/.config/hypr/config.d/04-input.conf) and [05-gestures.conf](file:///home/user/.config/hypr/config.d/05-gestures.conf):
-- **Natural Scrolling**: In `04-input.conf`, set `touchpad { natural_scroll = true }`
-- **Caps Lock as Escape**: `kb_options = caps:swapescape`
-- **3-Finger Swipe**: Swipes across workspaces
-- **4-Finger Swipe**: Navigates focus between windows
+Edit [hyprland.lua](dotfiles/hypr/hyprland.lua) (`~/.config/hypr/hyprland.lua`):
+- **Natural Scrolling**: In `input.touchpad`, set `natural_scroll = true`
+- **Caps Lock as Escape**: `kb_options = "caps:swapescape"`
+- **3-Finger Swipe**: Swipes across workspaces (`hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })`)
+- **4-Finger Swipe**: Navigates focus between windows (`movefocus l/r/u/d`)
 
 ---
 
@@ -444,8 +445,8 @@ chmod +x setup-antigravity.sh
    - Provisions `specify-cli` for spec-driven workflows.
 5. **Rules & Plugins**:
    - Writes `~/.gemini/GEMINI.md` enforcing the Autonomous Tool Orchestration Protocol.
-   - Enables `chrome-devtools-plugin`, `google-antigravity-sdk`, and `modern-web-guidance-plugin`.
-   - Sets dark theme, eager execution policy, and permission grants.
+   - Merges `~/.gemini/config/config.json` (preserving existing plugins/sidecars), enabling `andrej-karpathy-skills`, `chisle`, `chrome-devtools-plugin`, `i-have-adhd`, and `modern-web-guidance-plugin`.
+   - Sets `THEME_MODE_INHERIT`, `CASCADE_COMMANDS_AUTO_EXECUTION_EAGER`, `AGENT_PERMISSION_PRESET_TURBO`, and `remoteControlEnabled: true`.
 
 ### Verification:
 ```bash
@@ -468,6 +469,7 @@ All custom skills and plugins currently active on this Linux Antigravity setup a
 
 | Skill Name | Path | Purpose / Trigger | Source / Manual Install |
 | :--- | :--- | :--- | :--- |
+| **`bottleneck`** | `~/.gemini/config/skills/bottleneck/SKILL.md` | Explains systems/architectures by tracing one concrete payload through scaling bottlenecks (`/bottleneck`). | Backed up in `arch/dotfiles/antigravity/skills/bottleneck` |
 | **`canvas-design`** | `~/.gemini/config/skills/canvas-design/SKILL.md` | Create visual art, illustrations, vector graphics, and posters in SVG, HTML5 Canvas, `.png`, and `.pdf` using deliberate design philosophies. | Backed up in `arch/dotfiles/antigravity/skills/canvas-design` |
 | **`chisle`** | `~/.gemini/config/skills/chisle/SKILL.md` | **Mandatory Always-On Efficiency Mode**: Enforces terse high-signal prose, zero fluff, YAGNI Efficiency Ladder code decisions, and context diet. | Backed up in `arch/dotfiles/antigravity/skills/chisle` |
 | **`chisle-audit`** | `~/.gemini/config/skills/chisle-audit/SKILL.md` | One-shot efficiency audit of a file, diff, or repo across both axes: over-engineered code and bloated prose (`/chisle-audit`). | Backed up in `arch/dotfiles/antigravity/skills/chisle-audit` |
@@ -475,34 +477,49 @@ All custom skills and plugins currently active on this Linux Antigravity setup a
 | **`chisle-review`** | `~/.gemini/config/skills/chisle-review/SKILL.md` | Review a diff or file through the Chisle lens: flag over-engineering, speculative abstractions, and verbose code (`/chisle-review`). | Backed up in `arch/dotfiles/antigravity/skills/chisle-review` |
 | **`deep-debugger`** | `~/.gemini/config/skills/deep-debugger/SKILL.md` | Systematic, hypothesis-driven debugging methodology for tricky bugs, test failures, race conditions, and memory leaks. | Backed up in `arch/dotfiles/antigravity/skills/deep-debugger` |
 | **`frontend-design`** | `~/.gemini/config/skills/frontend-design/SKILL.md` | Guidance for distinctive, intentional visual design, typography, and aesthetic direction avoiding generic AI templates. | Backed up in `arch/dotfiles/antigravity/skills/frontend-design` |
-| **`i-have-adhd`** | `~/.gemini/config/skills/i-have-adhd/SKILL.md` | Shapes AI output for ADHD readers: next physical action first, numbered steps, current state restatement, and honest time estimates. | `git clone https://github.com/ayghri/i-have-adhd.git ~/.gemini/config/skills/i-have-adhd` |
+| **`i-have-adhd`** | `~/.gemini/config/skills/i-have-adhd/SKILL.md` | Shapes AI output for ADHD readers: next physical action first, numbered steps, current state restatement, and honest time estimates. | Backed up in `arch/dotfiles/antigravity/skills/i-have-adhd` (synced from `ayghri/i-have-adhd`) |
 | **`pdf`** | `~/.gemini/config/skills/pdf/SKILL.md` | Read/extract text & tables, merge, split, rotate, watermark, create, fill forms, encrypt/decrypt, and OCR PDF files. | Backed up in `arch/dotfiles/antigravity/skills/pdf` |
 | **`reverse-engineer-anything`** | `~/.gemini/config/skills/reverse-engineer-anything/SKILL.md` | Reverse engineer native, managed, Electron/JS, packaged, firmware, and browser targets using REA. | Backed up in `arch/dotfiles/antigravity/skills/reverse-engineer-anything` |
 | **`sast-security-auditor`** | `~/.gemini/config/skills/sast-security-auditor/SKILL.md` | Systematic Static Application Security Testing (SAST), OWASP Top 10 vulnerability detection, secret scanning, and PR security audits. | Backed up in `arch/dotfiles/antigravity/skills/sast-security-auditor` |
 | **`sinhala-explainer`** | `~/.gemini/config/skills/sinhala-explainer/SKILL.md` | Explains technical concepts, URLs, files, PDFs, or images in friendly spoken Sinhala (`/sinhala-explainer`). | Backed up in `arch/dotfiles/antigravity/skills/sinhala-explainer` |
 | **`sinhala-explainer-only-from-content`** | `~/.gemini/config/skills/sinhala-explainer-only-from-content/SKILL.md` | Explains strictly provided lecture notes, slides, or documents in spoken Sinhala without outside web retrieval (`/sinhala-explainer-only-from-content`). | Backed up in `arch/dotfiles/antigravity/skills/sinhala-explainer-only-from-content` |
 | **`sinhala-explainer-short`** | `~/.gemini/config/skills/sinhala-explainer-short/SKILL.md` | Concise, ceremony-free technical explanations in spoken Sinhala (`/sinhala-explainer-short`). | Backed up in `arch/dotfiles/antigravity/skills/sinhala-explainer-short` |
-| **`task-observer`** | `~/.gemini/config/skills/task-observer/SKILL.md` | Continuous task observation and meta-learning skill (`one-skill-to-rule-them-all`). | `git clone https://github.com/rebelytics/one-skill-to-rule-them-all.git /tmp/ost && cp -r /tmp/ost/skills/task-observer ~/.gemini/config/skills/` |
+
+> External Git skills (`condom`, `impeccable`, `setup-matt-pocock-skills`, `ponytail`, `understand*` ×9, `task-observer`) are cloned and symlinked into `~/.gemini/config/skills/` by `./setup-skills.sh`.
 
 ### 2. Installed Plugins & Bundled Plugin Skills (`~/.gemini/config/plugins/`)
 
-| Plugin Name | Version | Bundled Skills & Rules | Purpose |
+| Plugin Name | Version | Bundled Skills & Rules | Purpose / Source |
 | :--- | :--- | :--- | :--- |
-| **`andrej-karpathy-skills`** (`Andrej Karpathy Guidelines`) | `1.0.0` | **Skill**: `karpathy-guidelines`<br>**Rules**: `.cursor/rules/karpathy-guidelines.mdc` | Behavioral guidelines to reduce common LLM coding pitfalls, derived from Andrej Karpathy's findings (`https://github.com/multica-ai/andrej-karpathy-skills`). |
-| **`chisle`** (`Chisle Token Optimizer`) | `3.5.0` | **Rules**: `AGENTS.md`, `GEMINI.md`<br>**Skills**: `chisle`, `chisle-audit`, `chisle-help`, `chisle-review` | Always-on token efficiency rules and Chisle slash skills. |
-| **`chrome-devtools-plugin`** (`Chrome DevTools`) | `0.21.0` | **Skills**:<br>• `chrome-devtools` (browser automation & inspection)<br>• `a11y-debugging` (accessibility auditing)<br>• `debug-optimize-lcp` (Core Web Vitals & LCP)<br>• `memory-leak-debugging` (heap snapshots & memlab)<br>• `troubleshooting` (MCP target recovery) | Full Chrome DevTools MCP integration and web performance/accessibility debugging suite. |
-| **`modern-web-guidance-plugin`** (`Modern Web Guidance`) | `1.0.6` | **Skills**:<br>• `modern-web-guidance` (modern HTML/CSS/JS APIs, View Transitions, `:has()`, Popover, Anchor Positioning)<br>• `chrome-extensions` (Manifest V3 extension engineering & Web Store publishing) | Up-to-date modern web platform and Chrome Extension MV3 guidance. |
-| **`i-have-adhd`** | `git` | **Skill**: `i-have-adhd` | ADHD-friendly output formatting plugin (`https://github.com/ayghri/i-have-adhd.git`). |
+| **`andrej-karpathy-skills`** (`Andrej Karpathy Guidelines`) | `1.0.0` | **Skill**: `karpathy-guidelines` | Behavioral guidelines to reduce common LLM coding pitfalls (`multica-ai/andrej-karpathy-skills`). |
+| **`chisle`** (`Chisle Token Optimizer`) | `3.5.0` | **Rules**: `AGENTS.md`, `GEMINI.md`<br>**Skills**: `chisle`, `chisle-audit`, `chisle-help`, `chisle-review` | Always-on token efficiency rules and Chisle slash skills (bundled). |
+| **`chrome-devtools-plugin`** (`Chrome DevTools`) | `1.10.1` | **Skills**: `chrome-devtools`, `a11y-debugging`, `cookie-debugging`, `debug-optimize-lcp`, `memory-leak-debugging`, `troubleshooting` | Full Chrome DevTools MCP integration and web performance/accessibility debugging suite (bundled). |
+| **`condom`** | `git` | **Skill**: `condom` | Pre-launch security & legal compliance audit (`murphyaidanbusiness-ux/condom`, cloned by `setup-skills.sh`). |
+| **`i-have-adhd`** | `0.4.1` | **Skill**: `i-have-adhd` | ADHD-friendly output formatting plugin (`ayghri/i-have-adhd`). |
+| **`impeccable`** | `4.10.0` | **Skill**: `impeccable` | Design fluency & anti-pattern critique (`pbakaus/impeccable`, cloned by `setup-skills.sh`). |
+| **`mattpocock-skills`** | `1.3.2` | **Skill**: `setup-matt-pocock-skills` (+ engineering suite) | Real-world TDD, specs, grilling, triage & review skills (`mattpocock/skills`, cloned by `setup-skills.sh`). |
+| **`modern-web-guidance-plugin`** (`Modern Web Guidance`) | `1.0.1` | **Skills**: `modern-web-guidance`, `chrome-extensions` | Up-to-date modern web platform and Chrome Extension MV3 guidance (bundled). |
+| **`ponytail`** | `5.3.3` | **Skill**: `ponytail` | Lazy senior dev mode: minimal YAGNI code & concise output (`DietrichGebert/ponytail`, cloned by `setup-skills.sh`). |
+| **`understand-anything`** | `2.9.8` | **Skills**: `understand`, `understand-chat`, `understand-dashboard`, `understand-diff`, `understand-domain`, `understand-explain`, `understand-figma`, `understand-knowledge`, `understand-onboard` | Codebase knowledge graph & interactive dashboard (`Egonex-AI/Understand-Anything`, cloned to `~/.understand-anything/repo` by `setup-skills.sh`). |
+| **`virustotal`** (`VirusTotal`) | `0.1.1` | **Skill**: `threat-intelligence` | File hash, URL, domain & IP threat intelligence lookup via VirusTotal MCP (bundled). |
 
 ### 3. Built-in Antigravity System Skills (`~/.gemini/antigravity/builtin/skills/`)
-Automatically provided by the Antigravity IDE/CLI runtime:
+Automatically provided by the Antigravity IDE/CLI runtime (16 skills):
 - `agy-customizations`: Guide for creating and managing Antigravity skills, rules, plugins, hooks, and MCP servers.
-- `antigravity-guide`: Reference and sitemap for Antigravity IDE, `agy` CLI, SDK, slash commands, and keybindings.
+- `antigravity_guide`: Reference and sitemap for Antigravity IDE, `agy` CLI, SDK, slash commands, and keybindings.
 - `automation`: Interactive guide for creating scheduled background automations (`/automation`).
+- `conversations`: Manage local Antigravity conversations over HTTP+JSON.
 - `generative_ui`: Render interactive HTML widgets inline in chat or as standalone artifacts.
+- `mcp-app-development`: Build, package, and debug interactive MCP Apps.
+- `migrate-agent-settings`: Import MCP servers, skills, rules, and subagents from other coding agents.
 - `migrate-workflows`: Migrate legacy workflows to modern `SKILL.md` files.
+- `native_swarm`: Multi-agent swarm coordination helpers.
+- `permissioned-github`: Permissioned GitHub workflow helper.
 - `plugin`: Package, install, enable, and disable Antigravity plugins (`/plugin`).
-- `ui-extension`: Build and debug side-pane UI extensions using the Node.js Sidecar SDK.
+- `run-workflow`: Dynamic Python workflow script orchestration (`run_workflow`).
+- `swarm_monitor`: Swarm stall monitor helper.
+- `swarm_narrator`: Swarm progress narration helper.
+- `swarm_pane`: Swarm UI pane helper.
 - `ui-plugin-navigation`: Surface one-click pills in chat to toggle UI plugin panels.
 
 ### ⚡ 1-Click Skill & Plugin Install (In One Go)

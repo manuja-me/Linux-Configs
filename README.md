@@ -12,7 +12,7 @@ A multi-distribution configuration repository containing declarative system conf
 │   ├── boot-recovery/        # GRUB EFI bootloader recovery script (recover-boot.sh)
 │   ├── dotfiles/             # Synced live user configurations:
 │   │   ├── antigravity/      #   Custom Antigravity skills & plugins backup (~/.gemini/config)
-│   │   ├── hypr/ & hyprcat/  #   Hyprland, Waybar, Rofi, Kitty, Alacritty, Foot, Mako, Wlogout
+│   │   ├── hypr/ & hyprcat/  #   Hyprland (hyprland.lua), Waybar, Rofi, Kitty, Alacritty, Foot, Mako, Wlogout
 │   │   ├── nvim/             #   Kickstart Neovim configuration & plugins (init.lua, nvim-pack-lock.json)
 │   │   ├── wallpapers/       #   Active desktop wallpapers (~/Pictures/wallpapers)
 │   │   ├── zsh/              #   Oh-My-Zsh (.zshrc, .zprofile, aliases, Yazi wrapper)
@@ -22,7 +22,7 @@ A multi-distribution configuration repository containing declarative system conf
 │   │   └── qt5ct/, mpv/, ... #   Qt5ct, MPV, Thunar, Viewnior, Xarchiver, Fontconfig
 │   ├── fonts/                # Custom Nerd Fonts (JetBrainsMono, FiraCode, Iosevka, RobotoMono)
 │   ├── gtk/                  # GTK Themes (Manhattan, Catppuccin-Mocha, White), Icons & Cursors
-│   ├── misc/                 # Session launchers, systemd user services (waybar), GTK settings & hooks
+│   ├── misc/                 # Session launchers, systemd user services/timers, system-hygiene, GTK settings & hooks
 │   ├── screenshots/          # Showcase screenshots
 │   ├── themes/               # System themes:
 │   │   ├── grub/             #   Elegant-wave-window-right-dark GRUB2 bootloader theme
@@ -40,6 +40,7 @@ A multi-distribution configuration repository containing declarative system conf
 │   ├── home-manager/         # User environment & dotfiles via Home Manager
 │   ├── hosts/                # Host-specific hardware and system configurations
 │   ├── modules/              # Reusable NixOS system modules
+│   ├── overlays/             # Custom nixpkgs overlays
 │   ├── pkgs/                 # Custom Nix packages
 │   ├── themes/               # Theming configuration
 │   ├── flake.nix             # Nix Flake definition
@@ -59,7 +60,7 @@ Transforms a fresh, minimal barebone Arch Linux TTY installation into this exact
 - **1-Line TTY Cloud Bootstrap**: Run directly from a fresh minimal Arch TTY via `curl | bash` (binds `/dev/tty` for interactive prompts and `sudo`/`su` password entry along the way).
 - **Automatic Verbose Mode & Error Diagnostics**: Runs with live command tracing (`set -x`), streams full output to `/tmp/arch-hypr-install-<timestamp>.log`, and uses an `ERR` trap to display the exact failing function, line number, exit code, and command on any error.
 - **Interactive Setup Wizard**: Prompts for target username (creates user & configures `wheel` sudo access if needed), GPU drivers (Intel/AMD/NVIDIA/VM), SDDM & GRUB themes, and optional feature bundles.
-- **System Optimizations Included**: Tunes `/etc/pacman.conf` (`Color`, `ILoveCandy`, `ParallelDownloads = 5`), configures `zram-generator` compressed RAM swap (`zstd`), initializes `rustup default stable`, and sets GTK 2/3/4 dark mode (`Catppuccin-Mocha` + `Qogirr-Dark`).
+- **System Optimizations Included**: Tunes `/etc/pacman.conf` (`Color`, `ParallelDownloads = 5`), configures `zram-generator` compressed RAM swap (`lz4`), initializes `rustup default stable`, and sets GTK 2/3/4 dark mode (`Manhattan` + `Luv-Folders-Dark` + `Qogirr-Dark`).
 - **Compositor & Bar**: Hyprland + Waybar + Rofi (`cliphist` clipboard history, power profile switcher, network, bluetooth, screenshots) + Mako + Hyprlock + Wlogout + Wallpapers (`~/Pictures/wallpapers`).
 - **Shell, Editor & TUI**: Zsh (`Oh-My-Zsh`), Neovim (`Kickstart Neovim` modular config), Yazi, Btop, Cava, Fastfetch, Zathura.
 - **Media, Gaming & Virtualization**: PipeWire + EasyEffects + MPV + MPD/ncmpcpp + Spotify/Spicetify (`/opt/spotify` permissions pre-configured) + QEMU/KVM/Virt-Manager.
@@ -120,7 +121,7 @@ Declarative NixOS setup using modern Flakes and Home Manager.
 **To rebuild on NixOS:**
 ```bash
 cd nixos
-sudo nixos-rebuild switch --flake .#
+sudo nixos-rebuild switch --flake .#default
 ```
 
 👉 See the [NixOS Guide](nixos/README.md) for full instructions and module references.

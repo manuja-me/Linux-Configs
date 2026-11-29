@@ -47,8 +47,9 @@ on_error() {
 }
 trap 'on_error $LINENO "${FUNCNAME[0]:-main}" "$BASH_COMMAND"' ERR
 
-# Attach stdin to /dev/tty so sudo, su, passwd, and yay can always prompt for passwords interactively
-if [[ -e /dev/tty ]]; then
+HAS_TTY=false
+if (: </dev/tty) 2>/dev/null; then
+    HAS_TTY=true
     exec </dev/tty
 fi
 
@@ -64,7 +65,7 @@ prompt_input() {
     local prompt_text="$1"
     local default_val="$2"
     local reply=""
-    if [[ "$UNATTENDED" == true ]] || [[ ! -e /dev/tty ]]; then
+    if [[ "$UNATTENDED" == true || "$HAS_TTY" == false ]]; then
         echo "$default_val"
         return 0
     fi
@@ -77,7 +78,7 @@ prompt_yn() {
     local default_ans="${2:-Y}"
     local hint="[Y/n]"
     [[ "$default_ans" =~ ^[Nn]$ ]] && hint="[y/N]"
-    if [[ "$UNATTENDED" == true ]] || [[ ! -e /dev/tty ]]; then
+    if [[ "$UNATTENDED" == true || "$HAS_TTY" == false ]]; then
         [[ "$default_ans" =~ ^[Yy]$ ]] && return 0 || return 1
     fi
     local reply=""
@@ -132,6 +133,7 @@ find_config_source() {
         "$PWD/arch"
         "$PWD"
         "$HOME/nixos-config/arch"
+        "$HOME/Projects/github/nixos-config/arch"
         "$HOME/Documents/github/nixos-config/arch"
     )
     for path in "${candidates[@]}"; do
@@ -166,8 +168,8 @@ interactive_wizard() {
 
     echo -e "\n${BOLD}2. GPU Driver Selection${RESET}"
     echo "   1) Intel (mesa, vulkan-intel, intel-media-driver, libva-intel-driver) [Default]"
-    echo "   2) AMD (mesa, vulkan-radeon, libva-mesa-driver)"
-    echo "   3) NVIDIA (nvidia-dkms, nvidia-utils, libva-nvidia-driver + Wayland env)"
+    echo "   2) AMD (mesa, vulkan-radeon)"
+    echo "   3) NVIDIA (nvidia-open-dkms, nvidia-utils, libva-nvidia-driver + Wayland env)"
     echo "   4) VM / Software / Skip GPU drivers"
     GPU_CHOICE="$(prompt_input "   Select GPU option [1-4, default: 1]: " "1")"
 
@@ -205,7 +207,7 @@ interactive_wizard() {
     fi
 
     INSTALL_ANTIGRAVITY=false
-    if prompt_yn "   Run Google Antigravity & AI Agent Setup (agy, claude-mem, headroom, opencode)?" "Y"; then
+    if prompt_yn "   Run Google Antigravity & AI Agent Setup (agy, claude-mem, headroom, specify)?" "Y"; then
         INSTALL_ANTIGRAVITY=true
     fi
 
@@ -236,7 +238,7 @@ setup_user_account() {
     if ! id "$TARGET_USER" &>/dev/null; then
         log_info "User '$TARGET_USER' does not exist. Creating account..."
         run_root useradd -m -G wheel,video,input -s /bin/bash "$TARGET_USER"
-        if [[ "$UNATTENDED" == false && -e /dev/tty ]]; then
+        if [[ "$UNATTENDED" == false && "$HAS_TTY" == true ]]; then
             log_info "Set password for '$TARGET_USER':"
             run_root passwd "$TARGET_USER" </dev/tty
         fi
@@ -331,8 +333,8 @@ install_packages() {
     # GPU Drivers
     case "$GPU_CHOICE" in
         1) pacman_pkgs+=(mesa vulkan-intel intel-media-driver libva-intel-driver intel-ucode) ;;
-        2) pacman_pkgs+=(mesa vulkan-radeon libva-mesa-driver amd-ucode) ;;
-        3) pacman_pkgs+=(nvidia-dkms nvidia-utils libva-nvidia-driver) ;;
+        2) pacman_pkgs+=(mesa vulkan-radeon amd-ucode) ;;
+        3) pacman_pkgs+=(nvidia-open-dkms nvidia-utils libva-nvidia-driver) ;;
         *) log_info "Skipping dedicated GPU driver packages." ;;
     esac
 
@@ -562,6 +564,10 @@ EOF
         cp -pf "$SRC_DIR/misc/wal" "$USER_HOME/.local/bin/wal"
         chmod +x "$USER_HOME/.local/bin/wal"
     fi
+    if [[ -f "$SRC_DIR/misc/system-hygiene" ]]; then
+        cp -pf "$SRC_DIR/misc/system-hygiene" "$USER_HOME/.local/bin/system-hygiene"
+        chmod +x "$USER_HOME/.local/bin/system-hygiene"
+    fi
     [[ -d "$SRC_DIR/misc/geany" ]] && cp -rf "$SRC_DIR/misc/geany"/* "$CONFIG_DIR/geany/"
     [[ -d "$SRC_DIR/misc/ncmpcpp" ]] && cp -rf "$SRC_DIR/misc/ncmpcpp"/* "$CONFIG_DIR/ncmpcpp/"
     [[ -d "$SRC_DIR/misc/ranger" ]] && cp -rf "$SRC_DIR/misc/ranger"/* "$CONFIG_DIR/ranger/"
@@ -602,10 +608,10 @@ QT_STYLE_OVERRIDE=Fusion
 EOF
     fi
 
-    # Systemd user services (Waybar, etc.)
+    # Systemd user services (Waybar, lid-inhibit, screenshot-cleanup, etc.)
     if [[ -d "$SRC_DIR/misc/systemd/user" ]]; then
         mkdir -p "$CONFIG_DIR/systemd/user"
-        cp -rf "$SRC_DIR/misc/systemd/user"/* "$CONFIG_DIR/systemd/user/"
+        cp -rf "$SRC_DIR/misc/systemd/user"/. "$CONFIG_DIR/systemd/user/"
     fi
 
     # Setup Zsh & Oh-My-Zsh if enabled
@@ -632,7 +638,10 @@ EOF
             "$CONFIG_DIR/hyprcat/hyprland.lua"
             "$CONFIG_DIR/hyprcat/theme/current.bash"
             "$CONFIG_DIR/spicetify/config-xpui.ini"
+            "$CONFIG_DIR/geany/session.conf"
+            "$CONFIG_DIR/mpv/intel-test.sh"
             "$USER_HOME/.zshrc"
+            "$USER_HOME/.zprofile"
         )
         for f in "${files_to_rewrite[@]}"; do
             if [[ -f "$f" ]]; then
@@ -644,7 +653,8 @@ EOF
     # Ensure scripts are executable
     chmod +x "$CONFIG_DIR"/hypr/scripts/* "$CONFIG_DIR"/hyprcat/scripts/* \
         "$CONFIG_DIR"/hypr/theme/theme.sh "$CONFIG_DIR"/hyprcat/theme/theme.sh \
-        "$CONFIG_DIR"/hypr/waybar/lightmode "$CONFIG_DIR"/hypr/waybar/fps || true
+        "$CONFIG_DIR"/hypr/waybar/{lightmode,fps,spotify,sunset} \
+        "$CONFIG_DIR"/hyprcat/waybar/{lightmode,spotify,sunset} 2>/dev/null || true
 
     run_root chown -R "$TARGET_USER:$TARGET_USER" "$CONFIG_DIR" "$USER_HOME/Pictures" "$USER_HOME/boot-recovery" "$USER_HOME/.local" "$USER_HOME/.gemini" "$USER_HOME/.gtkrc-2.0" "$USER_HOME/.zshrc" "$USER_HOME/.zprofile" || true
 
@@ -663,20 +673,11 @@ configure_system_and_services() {
     run_root cp -f "$MISC_DIR/run-hyprland" /usr/local/bin/run-hyprland
     run_root cp -f "$MISC_DIR/run-hyprland-cat" /usr/local/bin/run-hyprland-cat
 
-    # Configure GPU Wayland profile in config.d and environment.d
+    # Configure GPU Wayland profile in environment.d
     log_info "Configuring GPU Wayland profile (choice: $GPU_CHOICE)..."
-    mkdir -p "$CONFIG_DIR/hypr/config.d" "$CONFIG_DIR/environment.d"
+    mkdir -p "$CONFIG_DIR/environment.d"
     case "$GPU_CHOICE" in
         1)
-            cat > "$CONFIG_DIR/hypr/config.d/00-gpu.conf" << 'EOF'
-# Force desktop apps, wallpaper & browser to integrated Intel Iris Xe
-env = AQ_DRM_DEVICES,/dev/dri/card1
-env = __EGL_VENDOR_LIBRARY_FILENAMES,/usr/share/glvnd/egl_vendor.d/50_mesa.json
-env = VK_DRIVER_FILES,/usr/share/vulkan/icd.d/intel_icd.json
-env = LIBVA_DRIVER_NAME,iHD
-env = MOZ_DRM_DEVICE,/dev/dri/renderD128
-env = DRI_PRIME,pci-0000_00_02_0
-EOF
             cat > "$CONFIG_DIR/environment.d/00-gpu.conf" << 'EOF'
 AQ_DRM_DEVICES=/dev/dri/card1
 __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
@@ -687,25 +688,12 @@ DRI_PRIME=pci-0000_00_02_0
 EOF
             ;;
         2)
-            cat > "$CONFIG_DIR/hypr/config.d/00-gpu.conf" << 'EOF'
-# AMD GPU Configuration
-env = LIBVA_DRIVER_NAME,radeonsi
-env = VDPAU_DRIVER,radeonsi
-EOF
             cat > "$CONFIG_DIR/environment.d/00-gpu.conf" << 'EOF'
 LIBVA_DRIVER_NAME=radeonsi
 VDPAU_DRIVER=radeonsi
 EOF
             ;;
         3)
-            cat > "$CONFIG_DIR/hypr/config.d/00-gpu.conf" << 'EOF'
-# NVIDIA Wayland Configuration
-env = LIBVA_DRIVER_NAME,nvidia
-env = GBM_BACKEND,nvidia-drm
-env = __GLX_VENDOR_LIBRARY_NAME,nvidia
-env = NVD_BACKEND,direct
-env = ELECTRON_OZONE_PLATFORM_HINT,auto
-EOF
             cat > "$CONFIG_DIR/environment.d/00-gpu.conf" << 'EOF'
 LIBVA_DRIVER_NAME=nvidia
 GBM_BACKEND=nvidia-drm
@@ -718,10 +706,10 @@ EOF
             fi
             ;;
         *)
-            rm -f "$CONFIG_DIR/hypr/config.d/00-gpu.conf" "$CONFIG_DIR/environment.d/00-gpu.conf"
+            rm -f "$CONFIG_DIR/environment.d/00-gpu.conf"
             ;;
     esac
-    chown -R "$TARGET_USER:$TARGET_USER" "$CONFIG_DIR/hypr/config.d" "$CONFIG_DIR/environment.d" 2>/dev/null || true
+    chown -R "$TARGET_USER:$TARGET_USER" "$CONFIG_DIR/environment.d" 2>/dev/null || true
     run_root chmod +x /usr/local/bin/run-hyprland /usr/local/bin/run-hyprland-cat
 
     # Wayland desktop sessions
@@ -814,12 +802,12 @@ EOF
     run_root systemctl enable power-profiles-daemon.service || true
     run_root systemctl enable fstrim.timer || true
 
-    # Enable PipeWire & Waybar user services for target user
+    # Enable PipeWire & custom user units/timers for target user
     run_as_user systemctl --user enable pipewire.socket pipewire-pulse.socket wireplumber.service || true
-    if [[ -f "$CONFIG_DIR/systemd/user/waybar.service" ]]; then
-        run_as_user systemctl --user daemon-reload 2>/dev/null || true
-        run_as_user systemctl --user enable waybar.service || true
-    fi
+    run_as_user systemctl --user daemon-reload 2>/dev/null || true
+    [[ -f "$CONFIG_DIR/systemd/user/waybar.service" ]] && run_as_user systemctl --user enable waybar.service || true
+    [[ -f "$CONFIG_DIR/systemd/user/lid-inhibit.service" ]] && run_as_user systemctl --user enable lid-inhibit.service || true
+    [[ -f "$CONFIG_DIR/systemd/user/screenshot-cleanup.timer" ]] && run_as_user systemctl --user enable screenshot-cleanup.timer || true
 
     if [[ "$INSTALL_VIRT" == true ]]; then
         run_root systemctl enable libvirtd.service || true
@@ -866,7 +854,7 @@ finalize_setup() {
     echo -e "  ${YELLOW}1. SSH Keys & GitHub Auth :${RESET} ssh-keygen -t ed25519 / gh auth login"
     echo -e "  ${YELLOW}2. Git Global Identity    :${RESET} git config --global user.name & user.email"
     echo -e "  ${YELLOW}3. GPG Keys & API Tokens  :${RESET} Import sensitive keys & AI provider credentials"
-    echo -e "  ${YELLOW}4. Antigravity Skills List:${RESET} Full inventory of your custom skills & plugins in README.md"
+    echo -e "  ${YELLOW}4. Antigravity Skills List:${RESET} Full inventory of your custom skills & plugins in SKILLS.md"
 }
 
 # ------------------------------------------------------------------------------

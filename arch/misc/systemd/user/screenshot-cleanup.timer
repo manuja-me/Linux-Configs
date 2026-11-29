@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily cleanup of screenshots older than 30 days
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target

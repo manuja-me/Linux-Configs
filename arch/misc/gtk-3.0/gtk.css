@@ -2,10 +2,14 @@ VteTerminal, vte-terminal {
 	padding: 12px;
 }
 
-.window-frame, .window-frame:backdrop {
-	box-shadow: 0 0 0 black;
+decoration,
+decoration:backdrop,
+.window-frame,
+.window-frame:backdrop {
+	box-shadow: none;
 	border-style: none;
 	margin: 0;
+	padding: 0;
 	border-radius: 0;
 }
     
