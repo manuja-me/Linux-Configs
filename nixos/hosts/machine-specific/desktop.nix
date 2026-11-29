@@ -41,7 +41,7 @@
     # Hardware acceleration packages
     libva
     libva-utils
-    vaapiVdpau
+    libva-vdpau-driver
     libvdpau
     intel-media-driver # For Intel GPUs
     nvidia-vaapi-driver # For NVIDIA GPUs
@@ -53,24 +53,23 @@
   # Hardware configuration
   hardware = {
     enableAllFirmware = true;
-    opengl = {
+    graphics = {
       enable = true;
-      driSupport = true;
-      driSupport32Bit = true;
+      enable32Bit = true;
       extraPackages = with pkgs; [
         intel-media-driver # LIBVA_DRIVER_NAME=iHD
-        vaapiIntel         # LIBVA_DRIVER_NAME=i965 (older but works better for some applications)
-        vaapiVdpau
+        intel-vaapi-driver # LIBVA_DRIVER_NAME=i965 (older but works better for some applications)
+        libva-vdpau-driver
         libvdpau
       ];
       extraPackages32 = with pkgs.pkgsi686Linux; [
-        vaapiIntel
-        vaapiVdpau
+        intel-vaapi-driver
+        libva-vdpau-driver
         libvdpau
       ];
     };
-    pulseaudio.enable = true;
   };
+  services.pulseaudio.enable = true;
   
   # Optional: Set environment variables for hardware acceleration
   environment.variables = {
@@ -81,9 +80,11 @@
   # X11 and Wayland configuration
   services.xserver = {
     enable = true;
-    displayManager.gdm.enable = true;
-    displayManager.gdm.wayland = true;
     videoDrivers = [ "nvidia" ]; # Change according to your GPU
+  };
+  services.displayManager.gdm = {
+    enable = true;
+    wayland = true;
   };
 
   # Sway specific configurations

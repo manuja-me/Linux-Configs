@@ -31,12 +31,11 @@
   services.xserver.enable = true;
   
   # Enable a desktop environment (e.g., GNOME)
-  services.xserver.displayManager.gdm.enable = true;
-  services.xserver.desktopManager.gnome.enable = true;
+  services.displayManager.gdm.enable = true;
+  services.desktopManager.gnome.enable = true;
   
   # Enable sound
-  sound.enable = true;
-  hardware.pulseaudio.enable = true;
+  services.pulseaudio.enable = true;
   
   # Wayland support
   environment.sessionVariables.NIXOS_OZONE_WL = "1";

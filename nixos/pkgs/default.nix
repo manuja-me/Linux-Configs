@@ -1,10 +1,7 @@
+# Custom package definitions.
+{ pkgs ? import <nixpkgs> { } }:
+
 {
-  "pkgs": {
-    "myPackage": {
-      "src": "path/to/my/package",
-      "buildInputs": [
-        "someDependency"
-      ]
-    }
-  }
+  # Example custom package:
+  # myPackage = pkgs.callPackage ./my-package.nix { };
 }

@@ -59,11 +59,9 @@ in {
       # If using DRM content with WideVine
       GOOGLE_DEFAULT_CLIENT_ID = mkIf cfg.enableWideVine "77185425430.apps.googleusercontent.com";
       GOOGLE_DEFAULT_CLIENT_SECRET = mkIf cfg.enableWideVine "OTJgUOQcT7lO7GsGZq2G4IlT";
-    };
-    
-    # If defaultBrowser is true, set up systemwide default browser settings
-    environment.sessionVariables = mkIf cfg.defaultBrowser {
-      BROWSER = if hasThorium then "thorium-browser" else "firefox";
+
+      # If defaultBrowser is true, set up systemwide default browser settings
+      BROWSER = mkIf cfg.defaultBrowser (if hasThorium then "thorium-browser" else "firefox");
     };
   };
 }

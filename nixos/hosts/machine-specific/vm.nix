@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }:
+{ config, pkgs, lib, variables, ... }:
 
 {
   # VM-specific packages (minimal setup for best performance)
@@ -34,18 +34,19 @@
   # Hardware configuration optimized for VM
   hardware = {
     enableRedistributableFirmware = true;
-    opengl = {
+    graphics = {
       enable = true;
-      driSupport = true;
     };
   };
 
   # X11 and Wayland configuration
   services.xserver = {
     enable = true;
-    displayManager.gdm.enable = true;
-    displayManager.gdm.wayland = true;
     videoDrivers = [ "qxl" "virtio" ]; # QEMU-specific drivers
+  };
+  services.displayManager.gdm = {
+    enable = true;
+    wayland = true;
   };
 
   # Sway specific configurations (optimized for VM)
@@ -100,5 +101,5 @@
   };
 
   # Auto-login for VM environments
-  services.getty.autologinUser = "user";
+  services.getty.autologinUser = variables.username;
 }

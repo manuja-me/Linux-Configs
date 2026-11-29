@@ -89,28 +89,6 @@
         };
         modules = [
           ./home-manager/default.nix
-          ./home-manager/home.nix
-          ./home-manager/programs/default.nix
-          ./home-manager/programs/sway/default.nix
-          ./home-manager/programs/waybar/default.nix
-          ./home-manager/programs/neovim/default.nix
-          ./home-manager/programs/alacritty/default.nix
-          ./home-manager/programs/zsh/default.nix
-          ./home-manager/programs/thunar/default.nix
-          # Uncomment when thorium-browser is available:
-          # ./home-manager/programs/thorium/default.nix
-          ./home-manager/themes/default.nix
-          
-          # Add global nixpkgs configuration for home-manager
-          {
-            nixpkgs.config = pkgsConfig;
-            # Uncomment overlays when thorium-browser is available:
-            # nixpkgs.overlays = [ 
-            #   (final: prev: {
-            #     thorium-browser = thorium-browser.packages.${system}.default;
-            #   })
-            # ];
-          }
         ];
       };
     };

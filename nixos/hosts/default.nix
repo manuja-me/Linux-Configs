@@ -20,6 +20,9 @@ in
       device = variables.boot.grub.device or "nodev";
       efiSupport = true;
       useOSProber = variables.boot.grub.useOSProber or true;
+      theme = null;
+      splashImage = null;
+      configurationLimit = 10;
       backgroundColor = variables.boot.grub.backgroundColor;
       fontSize = variables.boot.grub.fontSize;
     };

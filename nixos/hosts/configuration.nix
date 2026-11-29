@@ -1,22 +1,10 @@
-{ config, pkgs, lib, inputs, ... }: 
+{ config, pkgs, lib, ... }: 
 
 let
   variables = import ./../variables.nix;
 in
 {
-  imports = [
-    # Import machine-specific configuration based on system type
-    (if builtins.pathExists /etc/nixos/machine-type
-     then
-       let 
-         machineType = builtins.readFile /etc/nixos/machine-type;
-       in
-         if machineType == "laptop" then ./machine-specific/laptop.nix
-         else if machineType == "desktop" then ./machine-specific/desktop.nix
-         else if machineType == "vm" then ./machine-specific/vm.nix
-         else ./machine-specific/laptop.nix  # Default to laptop if unknown
-     else ./machine-specific/laptop.nix)  # Default to laptop if file doesn't exist
-  ];
+  # Machine-specific config is imported by flake.nix based on machineType
 
   # Basic system settings 
   networking.hostName = variables.hostname; # Using the hostname from variables
@@ -35,7 +23,7 @@ in
     gruvbox-dark-gtk
     papirus-icon-theme
     adwaita-qt
-    gnome.adwaita-icon-theme
+    adwaita-icon-theme
     qt5.qtwayland
     qt6.qtwayland
     libsForQt5.qtstyleplugins
@@ -92,23 +80,20 @@ in
   nixpkgs.config.allowUnfree = true;
   
   # Enable 32-bit support for system packages
-  hardware.opengl = {
+  hardware.graphics = {
     enable = true;
-    driSupport = true;
-    driSupport32Bit = true;  # Support for 32-bit applications (like Steam)
+    enable32Bit = true;  # Support for 32-bit applications (like Steam)
+    extraPackages32 = with pkgs.pkgsi686Linux; [
+      libva
+      intel-vaapi-driver
+      libva-vdpau-driver
+      libvdpau
+    ];
   };
-  
-  # Additional 32-bit compatibility packages
-  hardware.opengl.extraPackages32 = with pkgs.pkgsi686Linux; [
-    libva
-    vaapiIntel
-    vaapiVdpau
-    libvdpau
-  ];
 
   # System fonts
   fonts.packages = with pkgs; [
-    (nerdfonts.override { fonts = [ "JetBrainsMono" ]; })
+    nerd-fonts.jetbrains-mono
     noto-fonts
     noto-fonts-emoji
   ];
@@ -123,13 +108,13 @@ in
   };
 
   # Configure keyboard to swap Escape and Caps Lock
-  services.xserver.xkbOptions = "caps:swapescape";
+  services.xserver.xkb.options = "caps:swapescape";
   
   # Ensure this setting also applies to console
   console.useXkbConfig = true;
   
   # Apply the same configuration to Wayland via libinput
-  services.xserver.libinput.enable = true;
+  services.libinput.enable = true;
 
   # For Sway/Wayland specific configuration
   programs.sway = {
@@ -182,37 +167,7 @@ in
   # System options 
   system.stateVersion = "22.05"; 
 
-  # Boot configuration using GRUB
-  boot = {
-    loader = {
-      # Use GRUB bootloader
-      grub = {
-        enable = true;
-        device = "nodev";    # Install GRUB to the ESP partition
-        efiSupport = true;   # Enable EFI support
-        useOSProber = true;  # Auto-detect other operating systems
-        theme = null;        # No theme by default
-        fontSize = 16;       # Increase font size for better readability
-        configurationLimit = 10;  # Limit the number of configurations
-        # Apply Gruvbox-like colors
-        splashImage = null;
-        backgroundColor = "#282828";  # Dark background
-      };
-      
-      # General EFI settings
-      efi = {
-        canTouchEfiVariables = true;
-        efiSysMountPoint = "/boot/efi";  # Default EFI mount point
-      };
-      
-      # Disable systemd-boot
-      systemd-boot.enable = false;
-    };
-    
-    # Timeout in seconds for menu display
-    loader.timeout = 5;
-  };
-
+  # Boot loader is configured in hosts/default.nix via variables.boot
   # Ensure Plymouth is disabled (often used with systemd-boot)
   boot.plymouth.enable = false;
 }
