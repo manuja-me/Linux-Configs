@@ -72,6 +72,10 @@ ZSH_THEME="juanghurtado" # set by `omz`
 # Add wisely, as too many plugins slow down shell startup.
 plugins=(git)
 
+# Ensure PATH uniqueness and relocate Oh My Zsh completion dump to XDG cache
+typeset -U path PATH
+export ZSH_COMPDUMP="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-${HOST}-${ZSH_VERSION}"
+
 source $ZSH/oh-my-zsh.sh
 
 # User configuration
@@ -85,8 +89,8 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 # export LANG=en_US.UTF-8
 
 # Preferred editor for local and remote sessions
-export EDITOR= nvim
-export VISUAL= nvim
+export EDITOR="nvim"
+export VISUAL="nvim"
 
 # Compilation flags
 # export ARCHFLAGS="-arch $(uname -m)"
@@ -118,8 +122,6 @@ show_wallpaper() {
         thunar "$(xdg-user-dir PICTURES)/wallpapers" &
     fi
 }
-alias wallpaper-dir="thunar \$(dirname \$(grep \"^\\\$wallpaper = \" ~/.config/hypr/hyprpaper.conf | cut -d\" \" -f3)) &"
-alias wallpaper="viewnior \$(grep \"^\\\$wallpaper = \" ~/.config/hypr/hyprpaper.conf | cut -d\" \" -f3) &"
 
 # Yazi shell wrapper - allows changing directory when exiting
 function y() {
@@ -133,9 +135,6 @@ function y() {
 export QT_QPA_PLATFORMTHEME=qt5ct
 export QT_STYLE_OVERRIDE=Fusion
 
-# Created by `pipx` on 2026-02-11 16:18:07
-export PATH="$PATH:/home/user/.local/bin"
+# User PATH
+export PATH="$HOME/.local/bin:$HOME/.lmstudio/bin:$PATH"
 
-
-# Added by Antigravity CLI installer
-export PATH="/home/user/.local/bin:$PATH"
