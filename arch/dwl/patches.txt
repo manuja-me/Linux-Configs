@@ -1,0 +1,11 @@
+dwl v0.9 (https://codeberg.org/dwl/dwl/releases/download/v0.9/dwl-v0.9.tar.gz)
+dwl-patches (https://codeberg.org/dwl/dwl-patches.git)
+
+Applied patches (in order):
+1. patches/ipc/ipc.patch        (v0.9 — zdwl_ipc_manager_v2 / zdwl_ipc_output_v2)
+2. patches/pertag/pertag.patch  (per-tag layout, mfact, nmaster)
+3. patches/ipc/ipcpertag.patch  (v0.9 — pertag sync for dwl-ipc)
+4. patches/gaps/gaps.patch      (applied surgically to dwl.c after pertag.patch; config.h uses lowercase XKB_KEY_c and smartgaps=1, gaps=1, gappx=2)
+
+Additional surgical dwl.c adjustment:
+- Cursor theme/size defaults set to Sweet 16 (setenv XCURSOR_THEME=Sweet, XCURSOR_SIZE=16 with overwrite=0; wlr_xcursor_manager_create(NULL, 16))

@@ -1,0 +1,128 @@
+{
+  "name": "dwl-bar",
+  "id": "dwl-bar",
+  "layer": "top",
+  "position": "top",
+  "exclusive": true,
+  "passthrough": false,
+  "height": 34,
+  "spacing": 0,
+  "margin": 0,
+  "fixed-center": true,
+  "ipc": false,
+
+  "modules-left": [
+    "custom/menu",
+    "dwl/tags",
+    "dwl/window"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "tray",
+    "pulseaudio",
+    "backlight",
+    "network",
+    "battery",
+    "custom/power"
+  ],
+
+  "custom/menu": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "$HOME/.config/hypr/scripts/rofi_launcher",
+    "on-click-right": "$HOME/.config/hypr/scripts/rofi_runner"
+  },
+
+  "dwl/tags": {
+    "num-tags": 9,
+    "tag-labels": ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
+    "hide-vacant": false,
+    "disable-click": false
+  },
+
+  "dwl/window": {
+    "format": "{}",
+    "max-length": 48,
+    "hide-empty": true,
+    "tooltip": true
+  },
+
+  "clock": {
+    "interval": 60,
+    "format": "  {:%I:%M %p}",
+    "format-alt": "  {:%a %b %d, %Y}",
+    "tooltip-format": "<big>{:%B %Y}</big>\n<tt><small>{calendar}</small></tt>"
+  },
+
+  "tray": {
+    "icon-size": 16,
+    "spacing": 8
+  },
+
+  "pulseaudio": {
+    "format": "{icon}  {volume}%",
+    "format-muted": "  Mute",
+    "format-bluetooth": "  {volume}%",
+    "format-bluetooth-muted": "  Mute",
+    "format-icons": {
+      "headphone": "",
+      "hands-free": "",
+      "headset": "",
+      "phone": "",
+      "portable": "",
+      "car": "",
+      "default": ["", "", ""]
+    },
+    "scroll-step": 5.0,
+    "on-click": "pulsemixer --toggle-mute",
+    "on-click-right": "pulsemixer --toggle-mute",
+    "smooth-scrolling-threshold": 1
+  },
+
+  "backlight": {
+    "interval": 2,
+    "format": "{icon}  {percent}%",
+    "format-icons": ["󰃞", "󰃟", "󰃠"],
+    "smooth-scrolling-threshold": 1,
+    "tooltip": false
+  },
+
+  "network": {
+    "interval": 5,
+    "format-wifi": "  {essid}",
+    "format-ethernet": "󰈀  {ipaddr}/{cidr}",
+    "format-linked": "󰈀  {ifname}",
+    "format-disconnected": "󰖪  Offline",
+    "format-disabled": "󰖪  Off",
+    "format-alt": " {bandwidthUpBytesCompact}   {bandwidthDownBytesCompact}",
+    "max-length": 22,
+    "tooltip-format": "{ifname} via {gwaddr}",
+    "on-click-right": "$HOME/.config/hypr/scripts/rofi_network"
+  },
+
+  "battery": {
+    "interval": 30,
+    "full-at": 100,
+    "states": {
+      "good": 95,
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{icon}  {capacity}%",
+    "format-charging": "  {capacity}%",
+    "format-plugged": "  {capacity}%",
+    "format-full": "  Full",
+    "format-icons": ["", "", "", "", ""],
+    "format-alt": "{icon}  {time}",
+    "format-time": "{H}h {M}m",
+    "tooltip": true
+  },
+
+  "custom/power": {
+    "format": "",
+    "tooltip": false,
+    "on-click": "$HOME/.config/hypr/scripts/rofi_powermenu"
+  }
+}

@@ -1,0 +1,142 @@
+* {
+  font-family: "JetBrainsMono Nerd Font", "Symbols Nerd Font", monospace;
+  font-size: 13px;
+  border-radius: 0px;
+}
+
+window#waybar {
+  background-color: #020305;
+  color: #deccd0;
+  border-bottom: 2px solid #0d101a;
+}
+
+window#waybar.hidden {
+  opacity: 0.5;
+}
+
+#custom-menu {
+  background-color: #0d101a;
+  color: #FD837C;
+  font-size: 16px;
+  margin: 0px 6px 0px 0px;
+  padding: 2px 12px;
+}
+
+#tags {
+  background-color: transparent;
+  margin: 2px 4px;
+  padding: 0px;
+}
+
+#tags button {
+  background-color: transparent;
+  color: #deccd0;
+  font-weight: bold;
+  border: none;
+  margin: 0px 2px;
+  padding: 1px 8px;
+}
+
+#tags button.occupied {
+  background-color: #0d101a;
+  color: #deccd0;
+}
+
+#tags button.focused {
+  background-color: #FD837C;
+  color: #020305;
+}
+
+#tags button.urgent {
+  background-color: #DC5B5B;
+  color: #020305;
+}
+
+#tags button:hover {
+  background-color: #11192a;
+  color: #deccd0;
+}
+
+#window {
+  background-color: #0d101a;
+  color: #deccd0;
+  margin: 2px 6px;
+  padding: 1px 10px;
+}
+
+window#waybar.empty #window {
+  background-color: transparent;
+  margin: 0px;
+  padding: 0px;
+}
+
+#clock {
+  background-color: #0d101a;
+  color: #deccd0;
+  font-weight: bold;
+  border-bottom: 2px solid #FD837C;
+  margin: 2px 0px;
+  padding: 1px 12px;
+}
+
+#tray,
+#pulseaudio,
+#backlight,
+#network,
+#battery {
+  background-color: #0d101a;
+  color: #deccd0;
+  margin: 2px 4px 2px 0px;
+  padding: 1px 10px;
+}
+
+#tray > .passive {
+  -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+  -gtk-icon-effect: highlight;
+}
+
+#pulseaudio {
+  color: #FD837C;
+}
+
+#pulseaudio.muted {
+  color: #DC5B5B;
+}
+
+#backlight {
+  color: #deccd0;
+}
+
+#network {
+  color: #deccd0;
+}
+
+#network.disconnected,
+#network.disabled {
+  color: #DC5B5B;
+}
+
+#battery {
+  color: #deccd0;
+}
+
+#battery.warning {
+  color: #FC7270;
+}
+
+#battery.critical:not(.charging) {
+  background-color: #DC5B5B;
+  color: #020305;
+}
+
+#custom-power {
+  background-color: #FD837C;
+  color: #020305;
+  font-size: 15px;
+  font-weight: bold;
+  margin: 4px 6px 4px 2px;
+  padding: 2px 12px;
+}

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=dwl
+Comment=dwm for Wayland
+Exec=run-dwl
+Type=Application
+DesktopNames=dwl
+Keywords=tiling;wayland;compositor;

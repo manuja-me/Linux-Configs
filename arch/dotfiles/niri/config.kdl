@@ -1,0 +1,229 @@
+// Niri configuration matching Hyprland theme & keybinds
+// Colors: #020305 bg, #0d101a inactive, #FD837C active, #DC5B5B urgent, #deccd0 fg
+
+prefer-no-csd
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+screenshot-path "~/Pictures/Screenshots/Screenshot_%Y-%m-%d-%H-%M-%S.png"
+
+cursor {
+    xcursor-theme "Sweet"
+    xcursor-size 16
+}
+
+environment {
+    XCURSOR_THEME "Sweet"
+    XCURSOR_SIZE "16"
+    QT_QPA_PLATFORM "wayland-egl"
+    QT_QPA_PLATFORMTHEME "qt5ct"
+    QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+    MOZ_ENABLE_WAYLAND "1"
+}
+
+// Note: niri >= 25.08 auto-spawns xwayland-satellite from $PATH on demand.
+// Ensure `xwayland-satellite` is installed for X11 apps.
+
+input {
+    keyboard {
+        xkb {
+            options "caps:swapescape"
+        }
+        repeat-delay 600
+        repeat-rate 25
+    }
+
+    touchpad {
+        tap
+        natural-scroll
+        dwt
+        accel-speed 0.5
+    }
+
+    mouse {
+        accel-speed 0.5
+    }
+}
+
+layout {
+    gaps 4
+    center-focused-column "never"
+    background-color "#020305"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        off
+    }
+
+    border {
+        width 1
+        active-color "#FD837C"
+        inactive-color "#0d101a"
+        urgent-color "#DC5B5B"
+    }
+}
+
+// Startup programs (matching Hyprland / dwl)
+spawn-at-startup "swaybg" "-i" "/home/user/Pictures/wallpapers/wallhaven-gwwywd_1920x1080.png" "-m" "fill"
+spawn-at-startup "sh" "-c" "systemctl --user stop waybar.service 2>/dev/null || true; pkill -x waybar 2>/dev/null || true; (for _ in 1 2 3 4 5; do sleep 0.4; systemctl --user stop waybar.service 2>/dev/null || true; done) & exec waybar -c /home/user/.config/niri/waybar-config.jsonc -s /home/user/.config/niri/waybar-style.css"
+spawn-at-startup "mako" "--config" "/home/user/.config/hypr/mako/config"
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "hypridle" "-c" "/home/user/.config/hypr/hypridle.conf"
+spawn-at-startup "nm-applet" "--indicator"
+spawn-at-startup "wl-paste" "--watch" "cliphist" "store"
+spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
+spawn-at-startup "/home/user/.config/hypr/scripts/gtkthemes"
+
+// Window rules (radius 0 + floating rules from hyprland.lua)
+window-rule {
+    geometry-corner-radius 0.0
+    clip-to-geometry true
+}
+
+window-rule {
+    match app-id=r#"^(foot-float|alacritty-float|kitty-float)$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^(xdg-desktop-portal-gtk|yad|Yad|nm-connection-editor|org\.pulseaudio\.pavucontrol|xfce-polkit|kvantummanager|qt5ct|qt6ct|feh|viewnior|gimp|MPlayer|VirtualBox Manager|qemu|Qemu-system-x86_64|io\.calamares\.calamares)$"#
+    open-floating true
+}
+
+window-rule {
+    match title=r#"^(File Operation Progress|Confirm to replace files|Rename .*|Archcraft Installer.*)$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id="firefox" title="Picture-in-Picture"
+    open-floating true
+}
+
+window-rule {
+    match app-id="kitty-fullscreen"
+    open-fullscreen true
+}
+
+binds {
+    // Terminal : kitty
+    Super+Return { spawn "/home/user/.config/hypr/scripts/kitty"; }
+    Super+Shift+Return { spawn "/home/user/.config/hypr/scripts/kitty" "-f"; }
+    Super+Alt+Return { spawn "/home/user/.config/hypr/scripts/kitty" "-F"; }
+
+    // Apps
+    Super+Shift+F { spawn "thunar"; }
+    Super+Shift+E { spawn "geany"; }
+    Super+Shift+W { spawn "firefox"; }
+
+    // Rofi & applets
+    Super+D { spawn "/home/user/.config/hypr/scripts/rofi_launcher"; }
+    Alt+F1 { spawn "/home/user/.config/hypr/scripts/rofi_launcher"; }
+    Alt+F2 { spawn "/home/user/.config/hypr/scripts/rofi_runner"; }
+    Super+X { spawn "/home/user/.config/hypr/scripts/rofi_powermenu"; }
+    Super+R { spawn "/home/user/.config/hypr/scripts/rofi_asroot"; }
+    Super+B { spawn "/home/user/.config/hypr/scripts/rofi_bluetooth"; }
+    Super+N { spawn "/home/user/.config/hypr/scripts/rofi_network"; }
+    Super+M { spawn "/home/user/.config/hypr/scripts/rofi_spotify"; }
+    Super+V { spawn "/home/user/.config/hypr/scripts/rofi_clipboard"; }
+    Super+S { spawn "/home/user/.config/hypr/scripts/rofi_screenshot"; }
+    Super+P { spawn "/home/user/.config/hypr/scripts/colorpicker"; }
+
+    // Lock, statusbar toggle, exit
+    Super+L { spawn "hyprlock"; }
+    Ctrl+Alt+L { spawn "hyprlock"; }
+    Super+Shift+B { spawn "pkill" "-SIGUSR1" "waybar"; }
+    Super+Escape { spawn "pkill" "-SIGUSR1" "waybar"; }
+    Super+Shift+Q { quit; }
+    Ctrl+Alt+Delete { quit; }
+
+    // Window management
+    Super+Q repeat=false { close-window; }
+    Super+C repeat=false { close-window; }
+    Super+Space { toggle-window-floating; }
+    Super+F { maximize-column; }
+    Super+Alt+F { fullscreen-window; }
+    Super+Tab { focus-workspace-previous; }
+    Super+Shift+Tab { switch-focus-between-floating-and-tiling; }
+
+    // Focus
+    Super+Left { focus-column-left; }
+    Super+Right { focus-column-right; }
+    Super+Up { focus-window-up; }
+    Super+Down { focus-window-down; }
+
+    // Move column / window
+    Super+Shift+Left { move-column-left; }
+    Super+Shift+Right { move-column-right; }
+    Super+Shift+Up { move-window-up; }
+    Super+Shift+Down { move-window-down; }
+
+    // Resize width / height
+    Super+Ctrl+Left { set-column-width "-10%"; }
+    Super+Ctrl+Right { set-column-width "+10%"; }
+    Super+Ctrl+Up { set-window-height "-10%"; }
+    Super+Ctrl+Down { set-window-height "+10%"; }
+
+    // Workspaces 1..9 & 0 (10)
+    Super+1 { focus-workspace 1; }
+    Super+2 { focus-workspace 2; }
+    Super+3 { focus-workspace 3; }
+    Super+4 { focus-workspace 4; }
+    Super+5 { focus-workspace 5; }
+    Super+6 { focus-workspace 6; }
+    Super+7 { focus-workspace 7; }
+    Super+8 { focus-workspace 8; }
+    Super+9 { focus-workspace 9; }
+    Super+0 { focus-workspace 10; }
+
+    Super+Shift+1 { move-column-to-workspace 1; }
+    Super+Shift+2 { move-column-to-workspace 2; }
+    Super+Shift+3 { move-column-to-workspace 3; }
+    Super+Shift+4 { move-column-to-workspace 4; }
+    Super+Shift+5 { move-column-to-workspace 5; }
+    Super+Shift+6 { move-column-to-workspace 6; }
+    Super+Shift+7 { move-column-to-workspace 7; }
+    Super+Shift+8 { move-column-to-workspace 8; }
+    Super+Shift+9 { move-column-to-workspace 9; }
+    Super+Shift+0 { move-column-to-workspace 10; }
+
+    // Seamless workspace switching
+    Ctrl+Alt+Left { focus-workspace-up; }
+    Ctrl+Alt+Right { focus-workspace-down; }
+    Ctrl+Alt+Up { focus-workspace-up; }
+    Ctrl+Alt+Down { focus-workspace-down; }
+    Super+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Super+WheelScrollUp cooldown-ms=150 { focus-workspace-up; }
+
+    // Screenshots
+    Print { spawn "/home/user/.config/hypr/scripts/screenshot" "--area"; }
+    Alt+Print allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/screenshot" "--in5"; }
+    Shift+Print allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/screenshot" "--in10"; }
+    Ctrl+Print { screenshot-window; }
+    Super+Print allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/screenshot" "--now"; }
+
+    // Brightness, audio, media, powerprofile
+    XF86MonBrightnessUp allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/brightness" "--inc"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/brightness" "--dec"; }
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/volume" "--inc"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/volume" "--dec"; }
+    XF86AudioMute allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/volume" "--toggle"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/volume" "--toggle-mic"; }
+    XF86AudioNext allow-when-locked=true { spawn "mpc" "next"; }
+    XF86AudioPrev allow-when-locked=true { spawn "mpc" "prev"; }
+    XF86AudioPlay allow-when-locked=true { spawn "mpc" "toggle"; }
+    XF86AudioStop allow-when-locked=true { spawn "mpc" "stop"; }
+    XF86Launch4 allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/powerprofile" "--cycle"; }
+    XF86Launch3 allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/powerprofile" "--cycle"; }
+    XF86Launch1 allow-when-locked=true { spawn "/home/user/.config/hypr/scripts/powerprofile" "--cycle"; }
+    Super+F5 { spawn "/home/user/.config/hypr/scripts/powerprofile" "--cycle"; }
+}
