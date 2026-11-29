@@ -1,15 +1,9 @@
 { config, pkgs, variables, ... }:
 
 {
-  # Import program configurations
-  imports = [
-    ./programs/default.nix
-    ./programs/zsh/default.nix  # Add explicit import for ZSH config
-  ];
-
   home.packages = with pkgs; [
-    # Other packages you might have
-    thorium-browser
+    # thorium-browser is disabled until its flake input is available in flake.nix
+    firefox
     xfce.thunar
     xfce.thunar-archive-plugin
     file # For file type detection
@@ -20,11 +14,11 @@
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
-      "text/html" = "thorium-browser.desktop";
-      "x-scheme-handler/http" = "thorium-browser.desktop";
-      "x-scheme-handler/https" = "thorium-browser.desktop";
-      "x-scheme-handler/about" = "thorium-browser.desktop";
-      "x-scheme-handler/unknown" = "thorium-browser.desktop";
+      "text/html" = "firefox.desktop";
+      "x-scheme-handler/http" = "firefox.desktop";
+      "x-scheme-handler/https" = "firefox.desktop";
+      "x-scheme-handler/about" = "firefox.desktop";
+      "x-scheme-handler/unknown" = "firefox.desktop";
       # For terminal use Yazi (via script), for GUI use Thunar
       "inode/directory" = ["yazi-opener.desktop" "thunar.desktop"];
     };
@@ -53,7 +47,7 @@
     };
     cursorTheme = {
       name = "Adwaita";
-      package = pkgs.gnome.adwaita-icon-theme;
+      package = pkgs.adwaita-icon-theme;
       size = 24;
     };
     font = {
@@ -73,7 +67,7 @@
   # Qt theming to match GTK
   qt = {
     enable = true;
-    platformTheme = "gtk";
+    platformTheme.name = "gtk";
     style = {
       name = "adwaita-dark";
       package = pkgs.adwaita-qt;
@@ -83,7 +77,7 @@
   # Configure cursor
   home.pointerCursor = {
     name = "Adwaita";
-    package = pkgs.gnome.adwaita-icon-theme;
+    package = pkgs.adwaita-icon-theme;
     size = 24;
     x11 = {
       enable = true;
@@ -131,7 +125,9 @@
         max_height = 1000;
       };
       opener = {
-        text = ["nvim"];
+        text = [
+          { run = "nvim \"$@\""; block = true; }
+        ];
       };
     };
     theme = {
@@ -158,16 +154,7 @@
     };
   };
 
-  # Configure notifications
-  programs.mako = {
-    enable = true;
-    backgroundColor = "${variables.colors.active.background}";
-    textColor = "${variables.colors.active.foreground}";
-    borderColor = "${variables.colors.active.primary.light}";
-    borderRadius = 0;
-    borderSize = 2;
-    defaultTimeout = 5000;
-  };
+  # Notifications are configured in programs/mako/default.nix
 
   # Configure screen locking
   programs.swaylock = {
@@ -339,8 +326,6 @@
 
   # Add improved aliases for system updates
   programs.zsh.shellAliases = {
-    # ...existing code...
-    
     # System update aliases with notifications
     nrb = "system-update switch";
     nrbb = "system-update boot";

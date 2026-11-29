@@ -1,3 +1,5 @@
+{ pkgs, ... }:
+
 let
   variables = import ./../../../variables.nix;
   colors = variables.colors.active;

@@ -11,34 +11,9 @@
   # Import programs and themes
   imports = [
     ./programs/default.nix
-    ./programs/sway/default.nix 
-    ./programs/waybar/default.nix
-    ./programs/neovim/default.nix
-    ./programs/alacritty/default.nix
-    ./programs/thunar/default.nix
-    ./programs/mako/default.nix
     ./themes/default.nix
     ./home.nix
   ];
-
-  # Allow unfree packages
-  nixpkgs.config.allowUnfree = true;
-  
-  # Enable 32-bit support (multilib equivalent)
-  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (pkgs.lib.getName pkg) [
-    # Add specific unfree packages here if needed
-  ];
-  
-  # Support for 32-bit applications
-  nixpkgs.config.packageOverrides = pkgs: {
-    steam = pkgs.steam.override {
-      extraPkgs = pkgs: with pkgs; [
-        libgdiplus
-        libpulseaudio
-      ];
-      extraProfile = "export GDK_SCALE=2";
-    };
-  };
 
   # Ensure JetBrainsMono Nerd Font is installed
   fonts.fontconfig.enable = true;

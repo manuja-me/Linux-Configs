@@ -69,7 +69,7 @@ case $ACTION in
     "--toggle-mic")
         pamixer --default-source --toggle-mute
         
-        if $(pamixer --default-source --get-mute); then
+        if [ "$(pamixer --default-source --get-mute)" = "true" ]; then
             notify-send -c volume -u low -i "microphone-disabled" "Microphone Muted" -t 1000
         else
             notify-send -c volume -u low -i "microphone-sensitivity-high" "Microphone Unmuted" -t 1000

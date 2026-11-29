@@ -1,7 +1,5 @@
-let
-  variables = import ./../../../variables.nix;
-  colors = variables.colors.active;
-in
+{ pkgs, ... }:
+
 {
   programs.neovim = {
     enable = true;
@@ -92,7 +90,7 @@ in
       lua << EOF
       -- LSP setup
       require('lspconfig').pyright.setup{}
-      require('lspconfig').tsserver.setup{}
+      require('lspconfig').ts_ls.setup{}
       require('lspconfig').rust_analyzer.setup{}
       
       -- Add Nix LSP support

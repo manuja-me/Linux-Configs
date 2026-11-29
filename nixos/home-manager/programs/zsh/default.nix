@@ -1,12 +1,11 @@
-let
-  variables = import ./../../../variables.nix;
-in
+{ ... }:
+
 {
   programs.zsh = {
     enable = true;
-    enableAutosuggestions = true;
+    autosuggestion.enable = true;
     enableCompletion = true;
-    enableSyntaxHighlighting = true;
+    syntaxHighlighting.enable = true;
     
     oh-my-zsh = {
       enable = true;
@@ -52,21 +51,17 @@ in
       la = "ls -a";
       l = "ls -CF";
       
-      # NixOS specific aliases
-      nrb = "sudo nixos-rebuild switch --flake .#default";
+      # NixOS specific aliases (nrb, nrbb, hms, nixupgrade are defined in home.nix via system-update)
       nrbt = "sudo nixos-rebuild test --flake .#default";
-      nrbb = "sudo nixos-rebuild boot --flake .#default";
-      hms = "home-manager switch --flake .#default";
       nfu = "nix flake update";
       nsp = "nix-shell -p";
       ns = "nix search nixpkgs";
       nsh = "nix-shell";
       nixclean = "sudo nix-collect-garbage -d && nix-collect-garbage -d";
-      nixupgrade = "nfu && nrb && hms";
       
       # Application shortcuts
       term = "alacritty";
-      browser = "thorium-browser";
+      browser = "firefox";
       
       # File manager aliases
       fm = "yazi";  # Terminal file manager

@@ -1,3 +1,5 @@
+{ pkgs, ... }:
+
 let
   variables = import ./../../../variables.nix;
   colors = variables.colors.active;
@@ -70,11 +72,13 @@ in
       };
       
       cursor = {
-        style = "Block";
+        style = {
+          shape = "Block";
+        };
         unfocused_hollow = true;
       };
       
-      shell = {
+      terminal.shell = {
         program = "${pkgs.bash}/bin/bash";
       };
     };

@@ -1,16 +1,12 @@
-let
-  variables = import ./../../../variables.nix;
-  colors = variables.colors.active;
-in
+{ pkgs, ... }:
+
 {
-  # Thunar configuration
-  programs.xfce.thunar = {
-    enable = true;
-    plugins = with pkgs.xfce; [
-      thunar-archive-plugin
-      thunar-volman
-    ];
-  };
+  # Thunar packages and plugins
+  home.packages = with pkgs.xfce; [
+    thunar
+    thunar-archive-plugin
+    thunar-volman
+  ];
 
   # Thunar preferences
   xdg.configFile."xfce4/xfconf/xfce-perchannel-xml/thunar.xml".text = ''
@@ -34,9 +30,4 @@ in
       <property name="tree-icon-size" type="string" value="THUNAR_ICON_SIZE_16"/>
     </channel>
   '';
-
-  # Thunar theme integration (GTK)
-  gtk.gtk3.extraConfig = {
-    gtk-application-prefer-dark-theme = true;
-  };
 }
