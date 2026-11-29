@@ -71,7 +71,7 @@ This repository contains a modular NixOS configuration using flakes and Home Man
    mkdir -p ~/nixos-setup
    cd ~/nixos-setup
    git clone https://github.com/manuja-me/nixos-config.git
-   cd nixos-config
+   cd nixos-config/nixos
    ```
 
 3. **Customize the Configuration**
@@ -97,36 +97,18 @@ This repository contains a modular NixOS configuration using flakes and Home Man
 
 4. **Make the Directory Available to NixOS**
 
-   Create a symlink to make your configuration accessible to the NixOS system:
+   Create a symlink to make the `nixos/` flake directory accessible to the NixOS system:
 
    ```bash
-   sudo ln -sf $PWD /etc/nixos/nixos-config
+   sudo ln -sf "$PWD" /etc/nixos/nixos-config
    ```
 
-5. **Install Home Manager**
+5. **Install / Run Home Manager**
 
-   Home Manager needs to be installed for user-level configurations:
+   Apply Home Manager using `nix shell` (or install `home-manager` into your profile):
 
    ```bash
-   # Create a temporary configuration to install home-manager
-   cat > ~/home-manager-install.nix <<EOF
-   {
-     description = "Home Manager installer";
-     inputs = {
-       nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-       home-manager = {
-         url = "github:nix-community/home-manager";
-         inputs.nixpkgs.follows = "nixpkgs";
-       };
-     };
-     outputs = { nixpkgs, home-manager, ... }: {
-       packages.x86_64-linux.default = home-manager.defaultPackage.x86_64-linux;
-     };
-   }
-   EOF
-   
-   # Install home-manager
-   nix profile install ~/home-manager-install.nix
+   nix shell nixpkgs#home-manager --command home-manager switch --flake /etc/nixos/nixos-config#default
    ```
 
 6. **Apply System Configuration**
@@ -157,7 +139,7 @@ This repository contains a modular NixOS configuration using flakes and Home Man
 
 1. **"error: flake 'path:/etc/nixos/nixos-config' does not exist"**
    - Ensure the symlink was created correctly: `ls -la /etc/nixos/nixos-config`
-   - Try using the absolute path instead: `sudo nixos-rebuild switch --flake /home/yourusername/nixos-setup/nixos-config#default`
+   - Try using the absolute path instead: `sudo nixos-rebuild switch --flake /home/yourusername/nixos-setup/nixos-config/nixos#default`
 
 2. **"error: attribute 'defaultPackage' missing"**
    - Try installing home-manager with: 
@@ -210,14 +192,13 @@ sudo nixos-rebuild switch --rollback
 
 ## System Configuration (`hosts/`)
 
-- **default.nix**: Base system configuration imported by flake.nix.
-  - Sets up fundamental system properties
-  - Imports machine-specific configurations
+- **default.nix**: Base system configuration imported by flake.nix (also imports `configuration.nix`).
+  - Sets up fundamental system properties (networking, firewall, SSH, base user, core packages)
+  - Configures the bootloader (GRUB or systemd-boot) from `variables.nix`
 
-- **configuration.nix**: Main NixOS configuration.
-  - Defines global system packages
-  - Configures system-wide services
-  - Sets up networking, bootloader, and other core system components
+- **configuration.nix**: Main NixOS configuration (machine-specific configs are imported by `flake.nix` based on `machineType`).
+  - Defines global system packages, theming, fonts, and graphics
+  - Configures system-wide services (SSH, nginx, gvfs, tumbler, zsh, etc.)
 
 - **machine-specific/**: Hardware-specific configurations.
   - **laptop.nix**: Settings for laptop hardware (power management, touchpad, etc.)
@@ -232,49 +213,47 @@ sudo nixos-rebuild switch --rollback
 
 ### Programs (`home-manager/programs/`)
 
-- **default.nix**: Aggregates program-specific configurations.
+- **default.nix**: Aggregates program-specific configurations (`alacritty`, `mako`, `neovim`, `sway`, `thunar`, `waybar`, `zsh`).
 
 - **sway/**: Window manager configuration.
   - **default.nix**: Integration with Home Manager
-  - **config**: Raw configuration defining keybindings, workspaces, etc.
+  - **config**: Raw Sway reference configuration (template)
 
 - **waybar/**: Status bar configuration.
-  - **default.nix**: Integration with Home Manager and Alacritty
+  - **default.nix**: Waybar layout, styling, and `custom/network-speed` integration
 
 - **neovim/**: Editor configuration with LazyVim-like setup.
   - **default.nix**: Neovim setup with LSP support and GitHub Copilot
 
 - **alacritty/**: Terminal emulator configuration.
-  - **default.nix**: Terminal configuration with theming
+  - **default.nix**: Terminal configuration with Gruvbox theming
+
+- **mako/**, **thunar/**, **zsh/**, **thorium/**: Notification daemon, file manager, shell, and optional browser configs.
 
 ### Theming (`home-manager/themes/` and `themes/`)
 
 - **themes/gruvbox.nix**: Centralized Gruvbox color scheme definitions.
   - Used across all applications for consistent theming
 
-- **home-manager/themes/default.nix**: User interface theming.
-  - Applies consistent colors across applications
-  - Imports from the centralized theme definition
+- **home-manager/themes/default.nix**: Theme module entry point.
 
 - **home-manager/themes/colors.nix**: Theme mapping for Home Manager.
   - References the centralized color scheme
 
 ## External Applications
 
-- **thorium-browser/**: Custom Chromium fork optimized for speed.
-  - **flake.nix**: Declarative build and configuration
+- **thorium-browser** *(optional, currently disabled in `flake.nix`)*: External flake for Thorium Browser; Firefox is used as the active fallback until a `../thorium-browser` flake is provided.
 
 ## Custom Extensions
 
 - **modules/**: Custom NixOS modules for specialized functionality.
   - **default.nix**: Entry point for modules
   - **system/default.nix**: System-specific module implementations
+  - **browsers/thorium.nix**: Optional Thorium browser NixOS module (with Firefox fallback)
 
-- **overlays/**: Custom package modifications.
-  - Extends or overrides packages from nixpkgs
+- **overlays/**: Custom package modifications (`overlays/default.nix`).
 
-- **pkgs/**: Custom package definitions.
-  - Packages not available in nixpkgs or requiring customization
+- **pkgs/**: Custom package definitions (`pkgs/default.nix`).
 
 ## System Features
 
@@ -282,8 +261,8 @@ sudo nixos-rebuild switch --rollback
 - **Terminal**: Alacritty with JetBrainsMono Nerd Font (12pt)
 - **Status Bar**: Waybar with custom styling
 - **Text Editor**: Neovim with LazyVim-like keybindings and LSP support
-- **File Browser**: Yazi terminal file manager
-- **Web Browser**: Thorium Browser (Chromium fork)
+- **File Browser**: Yazi terminal file manager & Thunar GUI file manager
+- **Web Browser**: Firefox (with optional Thorium Browser support commented in `flake.nix`)
 - **Theme**: Gruvbox Dark with consistent application across all programs
 - **Display**: Configured for 1920x1080 @ 144Hz
 
@@ -293,84 +272,92 @@ sudo nixos-rebuild switch --rollback
 
 | Keybinding                   | Action                                           |
 |------------------------------|--------------------------------------------------|
-| Mod+Shift+C                  | Reload Sway configuration                        |
-| Mod+Shift+E                  | Exit Sway                                        |
+| Mod+Return                   | Open terminal (`alacritty`)                      |
+| Mod+d                        | Open application launcher (`wofi`)               |
+| Mod+Shift+e                  | Exit Sway (`swaynag` confirmation)               |
+| Mod+l                        | Lock screen (`swaylock`)                         |
+| Mod+Shift+s                  | Take area screenshot to clipboard (`grim`+`slurp`)|
+| Mod+Shift+f                  | Open GUI file manager (`thunar`)                 |
+| Mod+e                        | Open terminal file manager (`yazi`)              |
+| Mod+Shift+w                  | Open browser (`firefox`)                         |
 | Mod+Left/Right/Up/Down       | Focus window in direction                        |
 | Mod+Shift+Left/Right/Up/Down | Move window in direction                         |
 | Mod+1-9                      | Switch to workspace 1-9                          |
 | Mod+Shift+1-9                | Move window to workspace 1-9                     |
-| Mod+F                        | Toggle fullscreen for focused window             |
-| Mod+V                        | Split containers vertically                      |
-| Mod+H                        | Split containers horizontally                    |
-| Mod+R                        | Enter resize mode                                |
+| Mod+f                        | Toggle fullscreen for focused window             |
+| Mod+v                        | Split containers vertically                      |
+| Mod+b                        | Split containers horizontally                    |
+| Mod+r                        | Enter resize mode                                |
 | Mod+Space                    | Toggle between tiling/floating                   |
 | Mod+Shift+Space              | Toggle floating for focused window               |
-| Print                        | Take screenshot (saved to ~/Pictures)            |
-| Mod+Print                    | Take screenshot of active window                 |
-| Mod+Shift+Print              | Take screenshot of selected area                 |
-
 
 ### ZSH Aliases and Shortcuts
 
-| Alias/Shortcut | Command/Action                                                                               |
-|----------------|----------------------------------------------------------------------------------------------|
-| ll             | `ls -la` (List all files in long format)                                                     |
-| la             | `ls -A` (List all files including hidden)                                                    |
-| l              | `ls -CF` (List files in columns)                                                             |
-| ..             | `cd ..` (Go up one directory)                                                                |
-| ...            | `cd ../..` (Go up two directories)                                                           |
-| grep           | `grep --color=auto` (Colorized grep output)                                                  |
-| update         | `sudo nixos-rebuild switch --flake .#default` (Update system)                                |
-| home-update    | `home-manager switch --flake .#default` (Update home configuration)                          |
-| nixclean       | `sudo nix-collect-garbage -d` (Clean old generations)                                        |
-| nixlist        | `sudo nix-env --list-generations --profile /nix/var/nix/profiles/system` (List generations)  |
-| edithosts      | `sudo nvim /etc/nixos/hosts/configuration.nix` (Edit system config)                          |
-| edithome       | `nvim ~/nixos-config/home-manager/home.nix` (Edit home config)                               |
-| g              | `git`                                                                                        |
-| ga             | `git add`                                                                                    |
-| gc             | `git commit`                                                                                 |
-| gco            | `git checkout`                                                                               |
-| gp             | `git push`                                                                                   |
-| gl             | `git pull`                                                                                   |
-| gsb            | `git status -sb` (Compact git status)                                                        |
-
+| Alias/Shortcut    | Command/Action                                                         |
+|-------------------|------------------------------------------------------------------------|
+| `ll`              | `ls -la` (List all files in long format)                               |
+| `la`              | `ls -a` (List all files including hidden)                              |
+| `l`               | `ls -CF` (List files in columns)                                       |
+| `..` / `...`      | `cd ..` / `cd ../..`                                                   |
+| `nrb`             | `system-update switch` (Rebuild and switch system with notification)   |
+| `nrbt`            | `sudo nixos-rebuild test --flake .#default`                            |
+| `nrbb`            | `system-update boot` (Rebuild boot entry with notification)            |
+| `hms`             | `system-update home` (Switch Home Manager with notification)           |
+| `nfu`             | `nix flake update`                                                     |
+| `nixclean`        | `sudo nix-collect-garbage -d && nix-collect-garbage -d`                |
+| `nixupgrade`      | `system-update full` (Flake update + NixOS + Home Manager)             |
+| `nixupgrade-reboot` | `system-update full reboot`                                          |
+| `fm` / `gfm`      | `yazi` / `thunar`                                                      |
+| `g`, `ga`, `gc`, `gco`, `gp`, `gl`, `gst` | Common Git shortcuts                           |
 
 ## Directory Structure
 
 ```
-nixos-config/
-├── flake.nix          # Main entry point
-├── flake.lock         # Pinned dependencies
-├── variables.nix      # Global variables
-├── hosts/             # System configuration
+nixos/
+├── flake.nix                  # Main entry point
+├── flake.lock                 # Pinned dependencies
+├── variables.nix              # Global variables
+├── configuration.nix          # Example NixOS config (reference only)
+├── home.nix                   # Example Home Manager config (reference only)
+├── update-unstable.sh         # Flake update helper script
+├── README.md
+├── CONFIGURATION_REVIEW.md
+├── ACCURACY_SUMMARY.md
+├── hosts/                     # System configuration
 │   ├── default.nix
 │   ├── configuration.nix
 │   └── machine-specific/
 │       ├── laptop.nix
 │       ├── desktop.nix
 │       └── vm.nix
-├── home-manager/      # User environment
+├── home-manager/              # User environment
 │   ├── default.nix
-│   ├── home.nix       # Home manager configuration
-│   ├── programs/      # Program configurations
+│   ├── home.nix               # Home Manager configuration
+│   ├── bin/
+│   │   └── file-manager.sh
+│   ├── scripts/               # Helper scripts (battery, brightness, network, update, volume)
+│   ├── programs/              # Program configurations
 │   │   ├── default.nix
-│   │   ├── sway/
-│   │   ├── waybar/
+│   │   ├── alacritty/
+│   │   ├── mako/
 │   │   ├── neovim/
-│   │   └── ...
-│   └── themes/        # Theme configurations
+│   │   ├── sway/
+│   │   ├── thorium/
+│   │   ├── thunar/
+│   │   ├── waybar/
+│   │   └── zsh/
+│   └── themes/                # Theme configurations
 │       ├── default.nix
 │       └── colors.nix
-├── themes/            # Global theme definitions
-│   └── gruvbox.nix    # Centralized color scheme
-├── thorium-browser/   # External application flake
-│   └── flake.nix
-├── modules/           # Custom NixOS modules
+├── themes/                    # Global theme definitions
+│   └── gruvbox.nix            # Centralized color scheme
+├── modules/                   # Custom NixOS modules
 │   ├── default.nix
-│   └── system/
-├── overlays/          # Package modifications
+│   ├── browsers/thorium.nix
+│   └── system/default.nix
+├── overlays/                  # Package modifications
 │   └── default.nix
-└── pkgs/              # Custom packages
+└── pkgs/                      # Custom packages
     └── default.nix
 ```
 

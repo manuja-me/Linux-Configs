@@ -109,25 +109,8 @@ The configuration now follows NixOS best practices, uses current APIs, and will 
 
 ## Files Changed
 
-Total files modified: **12 files**
+All Nix expressions, scripts, and docs under `nixos/` were audited and updated (including follow-up fixes for `variables.nix`, `home-manager/programs/*`, `home-manager/themes/default.nix`, `overlays/default.nix`, `pkgs/default.nix`, `hosts/*`, `modules/browsers/thorium.nix`, `update-unstable.sh`, and `README.md`).
 
-- flake.nix
-- modules/default.nix
-- modules/system/default.nix
-- modules/browsers/thorium.nix
-- hosts/default.nix
-- hosts/configuration.nix
-- hosts/machine-specific/laptop.nix
-- hosts/machine-specific/desktop.nix
-- hosts/machine-specific/vm.nix
-- home-manager/default.nix
-- home-manager/programs/sway/default.nix
-- variables.nix (minor - commented out unavailable package)
-
-Plus 2 root example files cleaned up:
-- configuration.nix
-- home.nix
-
----
+Note: `nix` / `nix flake check` has not been run in this environment (Arch Linux host without `nix` installed); static review and `bash -n` syntax checks on all shell scripts pass.
 
 See `CONFIGURATION_REVIEW.md` for detailed technical documentation of all issues and fixes.

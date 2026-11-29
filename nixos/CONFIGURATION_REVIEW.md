@@ -220,15 +220,35 @@ nixpkgs.overlays = [
 
 ---
 
-### 15. Missing File Manager Script
+### 15. File Manager Script
 
 **File:** `home-manager/default.nix`
 
-**Issue:** References `./bin/file-manager.sh` which doesn't exist.
+**Note:** `home-manager/bin/file-manager.sh` exists and is installed to `~/.local/bin/file-manager`.
 
-**Impact:** Warning during build; file manager script won't be available.
+---
 
-**Fix:** This is a minor issue - the script reference remains for when/if it's created. No build failure occurs.
+## Additional Follow-Up Fixes (Syntax, Deprecated Options, Conflicts)
+
+A follow-up audit resolved remaining evaluation blockers and deprecations for `nixos-unstable`:
+
+- **JSON-syntax `.nix` files converted to valid Nix**: `variables.nix`, `home-manager/programs/default.nix`, `home-manager/themes/default.nix`, `overlays/default.nix`, and `pkgs/default.nix`.
+- **Missing module arguments fixed**:
+  - Removed unused `inputs` argument from `hosts/configuration.nix` (not passed in `flake.nix` `specialArgs`).
+  - Added `{ pkgs, ... }:` / `{ ... }:` headers to `home-manager/programs/{alacritty,mako,neovim,thunar,waybar,zsh}/default.nix` and `variables` to `hosts/machine-specific/vm.nix`.
+- **Duplicate / conflicting definitions resolved**:
+  - Merged duplicate `environment.sessionVariables` attribute in `modules/browsers/thorium.nix`.
+  - Removed impure `/etc/nixos/machine-type` import and duplicate `boot.loader` block from `hosts/configuration.nix` (handled by `flake.nix` and `hosts/default.nix`).
+  - Simplified `flake.nix` `homeConfigurations.default` and `home-manager/default.nix` imports; removed `nixpkgs.config.*` inside Home Manager modules when `pkgs` is passed directly.
+  - Removed duplicate `programs.alacritty` from `waybar/default.nix`, duplicate `programs.mako` from `home.nix`, and conflicting `shellAliases` (`nrb`, `nrbb`, `hms`, `nixupgrade`) from `zsh/default.nix`.
+  - Replaced `thorium-browser` (unavailable) with `firefox` in `home.nix` and `zsh/default.nix`.
+- **Deprecated / removed NixOS & Home Manager options updated**:
+  - `hardware.opengl` → `hardware.graphics` (`hosts/configuration.nix`, `desktop.nix`, `vm.nix`); `vaapiIntel` → `intel-vaapi-driver`, `vaapiVdpau` → `libva-vdpau-driver`.
+  - `nerdfonts.override` → `nerd-fonts.jetbrains-mono`; `gnome.adwaita-icon-theme` → `adwaita-icon-theme`.
+  - `services.xserver.xkbOptions` → `services.xserver.xkb.options`; `services.xserver.libinput` → `services.libinput`; `services.xserver.displayManager.gdm` → `services.displayManager.gdm`; `hardware.pulseaudio` → `services.pulseaudio`; removed `sound.enable` from `configuration.nix`.
+  - `qt.platformTheme = "gtk"` → `qt.platformTheme.name = "gtk"`; `programs.xfce.thunar` → `home.packages`; `enableAutosuggestions`/`enableSyntaxHighlighting` → `autosuggestion.enable`/`syntaxHighlighting.enable`; Alacritty `cursor.style`/`terminal.shell`; Waybar `"custom/network-speed"`; Yazi `opener.text`; Neovim `tsserver` → `ts_ls`.
+  - `vm.nix`: `services.getty.autologinUser = variables.username`.
+- **Scripts**: Fixed `update-unstable.sh` to run `nix flake update` for `nixos-unstable` instead of invalid `24.11` flags; fixed `pamixer` check in `home-manager/scripts/volume.sh`.
 
 ---
 
