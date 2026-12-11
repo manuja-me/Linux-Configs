@@ -1,6 +1,6 @@
 # Google Antigravity Skills & Plugins Directory
 
-Comprehensive directory of all skills, plugins, upstream sources, licenses, and 1-click installation automation for this environment.
+Antigravity skills and plugins with their upstream sources, licenses, and installer. See the [full workstation inventory](../SKILLS.md) and the [agent-agnostic skills list](../AGENT-AGNOSTIC-SKILLS.md) for other ADEs.
 
 ---
 

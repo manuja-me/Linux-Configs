@@ -46,6 +46,8 @@ A multi-distribution configuration repository containing declarative system conf
 │   ├── flake.nix             # Nix Flake definition
 │   └── README.md             # NixOS deployment & usage instructions
 │
+├── SKILLS.md                 # Installed skills across ADEs
+├── AGENT-AGNOSTIC-SKILLS.md  # Shared skills by workflow
 └── README.md                 # Root documentation
 ```
 
@@ -111,7 +113,7 @@ cd ~/nixos-config/arch
 ```bash
 ~/nixos-config/arch/setup-skills.sh
 ```
-👉 See [arch/SKILLS.md](arch/SKILLS.md) for the complete skills directory, triggers, licensing, and upstream sources.
+See the [full installed skills inventory](SKILLS.md) or the [agent-agnostic skills list](AGENT-AGNOSTIC-SKILLS.md). The [Antigravity skill guide](arch/SKILLS.md) documents its installer, triggers, licenses, and upstream sources.
 
 ---
 
